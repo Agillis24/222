@@ -24,6 +24,7 @@ interface FormData {
   vzRezim: VZRezim;
   druhVZ: DruhVZ;
   predpokladanaHodnota: string;
+  resenaSituace: string;
   vyhrazenaZmena: 'ano' | 'ne' | '';
   vyhrazenaZmenaPopis: string;
   vyhrazenaZmenaDostacujici: 'ano' | 'ne' | '';
@@ -36,14 +37,29 @@ interface FormData {
   podstatnaZmenaCPopis: string;
   podstatnaZmenaZadna: boolean;
   podstatnaZmenaZadnaPopis: string;
+  podstatnaAIVyhodnoceno: boolean;
+  podstatnaAIPosouzeniA: 'ano' | 'ne' | 'nevyhodnoceno';
+  podstatnaAIPosouzeniB: 'ano' | 'ne' | 'nevyhodnoceno';
+  podstatnaAIPosouzeniC: 'ano' | 'ne' | 'nevyhodnoceno';
+  podstatnaAIOduvodneniA: string;
+  podstatnaAIOduvodneniB: string;
+  podstatnaAIOduvodneniC: string;
+  podstatnaAIRizika: string;
+  deminimisPredchoziZmeny: 'ano' | 'ne' | '';
+  predchoziZmenyHodnota4: string;
+  predchoziZmenyHodnota56: string;
+  deminimisAIVyhodnoceno: boolean;
+  deminimisAIPosouzeniPovahy: 'ano' | 'ne' | 'nevyhodnoceno';
+  deminimisAIOduvodneniPovahy: string;
   financniHodnota: string;
-  deminimisNemeniPovahu: 'ano' | 'ne' | 'nevim' | '';
   predchoziZmeny: 'ano' | 'ne' | '';
   predchoziZmenyHodnota: string;
   dodatecnePrace: 'ano' | 'ne' | '';
-  dodatecnePraceNezbytne: 'ano' | 'ne' | '';
-  dodatecnePraceNemoznaZmena: 'ano' | 'ne' | '';
-  dodatecnePraceZnacneObtize: 'ano' | 'ne' | '';
+  dodatecneAIVyhodnoceno: boolean;
+  dodatecneAIPosouzeniNemoznaZmena: 'ano' | 'ne' | 'nevyhodnoceno';
+  dodatecneAIPosouzeniZnacneObtize: 'ano' | 'ne' | 'nevyhodnoceno';
+  dodatecneAIOduvodneniNemoznaZmena: string;
+  dodatecneAIOduvodneniZnacneObtize: string;
   nepredvidatelneOkolnosti: 'ano' | 'ne' | '';
   nepredvidatelneNemeniPovahu: 'ano' | 'ne' | 'nevim' | '';
   zamenaPolozek: 'ano' | 'ne' | '';
@@ -54,7 +70,6 @@ interface FormData {
   zmenaDodavatele: 'ano' | 'ne' | '';
   zmenaDodavateleDuvod: 'vyhrazena' | 'nastupnictvi' | 'smrt' | 'prevod_zavodu' | 'jiny' | '';
   zmenaDodavateleSplnujeKvalifikaci: 'ano' | 'ne' | 'neovereno' | '';
-  slovniPopis: string;
 }
 
 // ─── Constants & Helpers ──────────────────────────────────────────────────────
@@ -96,7 +111,7 @@ function formatCurrency(num: number) {
 
 function getNeprekrocitelnyLimit(zadavatelType: ZadavatelType, vzRezim: VZRezim, druhVZ: DruhVZ): number | null {
   if (vzRezim === 'maly_rozsah') return druhVZ === 'stavebni_prace' ? 9_000_000 : 3_000_000;
-  if (vzRezim === 'koncese_maly') return 6_000_000;
+  if (vzRezim === 'koncese_maly') return 20_000_000;
   if (vzRezim === 'podlimitni') {
     if (['statCR', 'CNB', 'statniPO'].includes(zadavatelType)) {
       if (druhVZ === 'dodavky' || druhVZ === 'sluzby') return 3_491_000;
@@ -112,6 +127,55 @@ function getNeprekrocitelnyLimit(zadavatelType: ZadavatelType, vzRezim: VZRezim,
     }
   }
   return null;
+}
+
+function getNadlimitniLimit(zadavatelType: ZadavatelType, druhVZ: DruhVZ): number | null {
+  if (!zadavatelType || !druhVZ) return null;
+
+  if (druhVZ === 'stavebni_prace') return 134_764_000;
+
+  if (druhVZ === 'dodavky' || druhVZ === 'sluzby') {
+    if (['statCR', 'CNB', 'statniPO'].includes(zadavatelType)) return 3_491_000;
+    if (['uzemniSamosprava', 'jinaPravnickaOsoba', 'dotovany', 'jinyOsoba', 'dobrovolny'].includes(zadavatelType)) return 5_386_000;
+    if (zadavatelType === 'sektorovy') return 10_773_000;
+  }
+
+  return null;
+}
+
+function getVZMRLimit(druhVZ: DruhVZ): number | null {
+  if (!druhVZ) return null;
+  return druhVZ === 'stavebni_prace' ? 9_000_000 : 3_000_000;
+}
+
+function getRezimLabel(v: VZRezim | null): string {
+  if (v === 'nadlimitni') return 'nadlimitní';
+  if (v === 'podlimitni') return 'podlimitní';
+  if (v === 'maly_rozsah') return 'veřejná zakázka malého rozsahu';
+  if (v === 'koncese_maly') return 'koncese malého rozsahu';
+  if (v === 'vyjimka_29') return 'výjimka dle § 29 ZZVZ';
+  if (v === 'vyjimka_30') return 'výjimka dle § 30 ZZVZ';
+  return 'neuvedený režim';
+}
+
+function getRezimAfterWordRezim(v: VZRezim | null): string {
+  if (v === 'nadlimitni') return 'nadlimitní';
+  if (v === 'podlimitni') return 'podlimitní';
+  if (v === 'maly_rozsah') return 'veřejné zakázky malého rozsahu';
+  if (v === 'koncese_maly') return 'koncese malého rozsahu';
+  if (v === 'vyjimka_29') return 'výjimky dle § 29 ZZVZ';
+  if (v === 'vyjimka_30') return 'výjimky dle § 30 ZZVZ';
+  return 'neuvedený';
+}
+
+function getAIPosouzeniLabel(v: 'ano' | 'ne' | 'nevyhodnoceno'): string {
+  if (v === 'ano') return 'Pravděpodobně ANO';
+  if (v === 'ne') return 'Pravděpodobně NE';
+  return 'Čeká na vyhodnocení';
+}
+
+function getKonceseMalyLimit(): number {
+  return 20_000_000;
 }
 
 // ─── Reusable UI ────────────────�������───────────────────────────────────────────
@@ -152,7 +216,7 @@ function SectionCard({ step, total, title, subtitle, icon, children }: {
   icon?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-4">
+    <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-visible mb-4">
       <div className="px-6 pt-5 pb-1 border-b border-gray-100">
         <div className="flex items-start gap-3">
           {step !== undefined && (
@@ -277,12 +341,12 @@ function NumberInput({ label, value, onChange, required, suffix = 'Kč bez DPH',
     onChange(cleaned);
   };
   return (
-    <div className="space-y-1.5">
+    <div className="flex flex-col h-full">
       <label className="flex items-center gap-2 text-sm font-medium text-gray-800">
         <span>{label} {required && <span className="text-red-500">*</span>}</span>
         {tooltip && <Tooltip>{tooltip}</Tooltip>}
       </label>
-      <div className="relative">
+      <div className="relative mt-auto pt-1.5">
         <input type="text" value={fmt(value)} onChange={(e) => handle(e.target.value)}
           className="w-full px-4 py-2.5 pr-24 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent transition-all text-sm"
           placeholder="0" />
@@ -292,9 +356,25 @@ function NumberInput({ label, value, onChange, required, suffix = 'Kč bez DPH',
   );
 }
 
-function TextareaInput({ label, value, onChange, maxLength = 1000, rows = 3, required, placeholder, tooltip }: {
+function ReadOnlyValue({ label, value, tooltip, emptyValue = '—' }: {
+  label: string; value: string; tooltip?: string; emptyValue?: string;
+}) {
+  return (
+    <div className="flex flex-col h-full">
+      <label className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-1.5">
+        <span>{label}</span>
+        {tooltip && <Tooltip>{tooltip}</Tooltip>}
+      </label>
+      <div className="mt-auto w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-800 min-h-[42px] flex items-center">
+        <span className={value ? 'font-medium' : 'text-gray-400'}>{value || emptyValue}</span>
+      </div>
+    </div>
+  );
+}
+
+function TextareaInput({ label, value, onChange, maxLength = 1000, rows = 3, required, placeholder, tooltip, disabled = false, resizable = false }: {
   label: string; value: string; onChange: (v: string) => void;
-  maxLength?: number; rows?: number; required?: boolean; placeholder?: string; tooltip?: string;
+  maxLength?: number; rows?: number; required?: boolean; placeholder?: string; tooltip?: string; disabled?: boolean; resizable?: boolean;
 }) {
   return (
     <div className="space-y-1.5">
@@ -302,8 +382,8 @@ function TextareaInput({ label, value, onChange, maxLength = 1000, rows = 3, req
         <span>{label} {required && <span className="text-red-500">*</span>}</span>
         {tooltip && <Tooltip>{tooltip}</Tooltip>}
       </label>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} maxLength={maxLength} rows={rows} placeholder={placeholder}
-        className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent transition-all resize-none text-sm" />
+      <textarea value={value} onChange={(e) => onChange(e.target.value)} maxLength={maxLength} rows={rows} placeholder={placeholder} disabled={disabled}
+        className={`w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent transition-all text-sm ${resizable ? 'resize-y' : 'resize-none'} ${disabled ? 'bg-gray-100 text-gray-600 cursor-not-allowed' : ''}`} />
       <div className="text-xs text-gray-400 text-right">{value.length} / {maxLength}</div>
     </div>
   );
@@ -332,13 +412,13 @@ function SelectInput({ label, value, onChange, options, required, tooltip }: {
 const STEPS = [
   { id: 'zadavatel', label: 'Zadavatel' },
   { id: 'zakazka', label: 'Zakázka' },
+  { id: 'situace', label: 'Řešená situace' },
   { id: 'vyhrazena', label: 'Vyhrazená změna' },
   { id: 'podstatnost', label: 'Podstatnost' },
-  { id: 'financni', label: 'Finanční test' },
+  { id: 'financni', label: 'De minimis' },
   { id: 'dodatecne', label: 'Dod. plnění' },
   { id: 'nepredvidatelne', label: 'Nepředvídatelné' },
   { id: 'ostatni', label: 'Ostatní testy' },
-  { id: 'popis', label: 'Popis + výstup' },
 ];
 
 function ProgressBar({ formData }: { formData: FormData }) {
@@ -348,13 +428,19 @@ function ProgressBar({ formData }: { formData: FormData }) {
     if (formData.zadavatelType) c++;
     // Krok 2: Identifikace veřejné zakázky
     if (formData.vzRezim && formData.druhVZ && formData.predpokladanaHodnota) c++;
+    // Krok 3: Popis řešené situace
+    if (
+      formData.resenaSituace.trim().length > 0 &&
+      formData.financniHodnota.trim().length > 0 &&
+      formData.predchoziZmenyHodnota4.trim().length > 0 &&
+      formData.predchoziZmenyHodnota56.trim().length > 0
+    ) c++;
     if (formData.vyhrazenaZmena) c++;
-    if (formData.podstatnaZmenaA || formData.podstatnaZmenaB || formData.podstatnaZmenaC || formData.podstatnaZmenaZadna) c++;
-    if (formData.financniHodnota) c++;
-    if (formData.dodatecnePrace) c++;
+    if (formData.podstatnaAIVyhodnoceno) c++;
+    if (formData.financniHodnota && formData.predchoziZmenyHodnota4 && formData.predchoziZmenyHodnota56) c++;
+    if (formData.dodatecnePrace === 'ne' || (formData.dodatecnePrace === 'ano' && formData.dodatecneAIVyhodnoceno)) c++;
     if (formData.nepredvidatelneOkolnosti) c++;
     if (formData.zmenaDodavatele) c++;
-    if (formData.slovniPopis) c++;
     return c;
   };
   const completed = getCompleted();
@@ -387,17 +473,32 @@ function ProgressBar({ formData }: { formData: FormData }) {
 
 const INITIAL_FORM: FormData = {
   zadavatelType: '', vzRezim: '', druhVZ: '', predpokladanaHodnota: '',
+  resenaSituace: '',
   vyhrazenaZmena: '', vyhrazenaZmenaPopis: '', vyhrazenaZmenaDostacujici: '', vyhrazenaZmenaNemeniPovahu: '',
   podstatnaZmenaA: false, podstatnaZmenaAPopis: '',
   podstatnaZmenaB: false, podstatnaZmenaBPopis: '',
   podstatnaZmenaC: false, podstatnaZmenaCPopis: '',
   podstatnaZmenaZadna: false, podstatnaZmenaZadnaPopis: '',
-  financniHodnota: '', deminimisNemeniPovahu: '', predchoziZmeny: '', predchoziZmenyHodnota: '',
-  dodatecnePrace: '', dodatecnePraceNezbytne: '', dodatecnePraceNemoznaZmena: '', dodatecnePraceZnacneObtize: '',
+  podstatnaAIVyhodnoceno: false,
+  podstatnaAIPosouzeniA: 'nevyhodnoceno',
+  podstatnaAIPosouzeniB: 'nevyhodnoceno',
+  podstatnaAIPosouzeniC: 'nevyhodnoceno',
+  podstatnaAIOduvodneniA: '',
+  podstatnaAIOduvodneniB: '',
+  podstatnaAIOduvodneniC: '',
+  podstatnaAIRizika: '',
+  deminimisPredchoziZmeny: '', predchoziZmenyHodnota4: '', predchoziZmenyHodnota56: '',
+  deminimisAIVyhodnoceno: false, deminimisAIPosouzeniPovahy: 'nevyhodnoceno', deminimisAIOduvodneniPovahy: '',
+  financniHodnota: '', predchoziZmeny: '', predchoziZmenyHodnota: '',
+  dodatecnePrace: '',
+  dodatecneAIVyhodnoceno: false,
+  dodatecneAIPosouzeniNemoznaZmena: 'nevyhodnoceno',
+  dodatecneAIPosouzeniZnacneObtize: 'nevyhodnoceno',
+  dodatecneAIOduvodneniNemoznaZmena: '',
+  dodatecneAIOduvodneniZnacneObtize: '',
   nepredvidatelneOkolnosti: '', nepredvidatelneNemeniPovahu: '',
   zamenaPolozek: '', zamenaPolozekSrovnatelnyDruh: false, zamenaPolozekCenaShodna: false, zamenaPolozekKvalitaShodna: false, zamenaPolozekPrehled: false,
   zmenaDodavatele: '', zmenaDodavateleDuvod: '', zmenaDodavateleSplnujeKvalifikaci: '',
-  slovniPopis: '',
 };
 
 export default function App() {
@@ -405,6 +506,7 @@ export default function App() {
   const [showStanovisko, setShowStanovisko] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [resenaSituaceLocked, setResenaSituaceLocked] = useState(false);
 
   const upd = (key: keyof FormData, value: unknown) =>
     setFormData(prev => ({ ...prev, [key]: value }));
@@ -416,26 +518,200 @@ export default function App() {
   );
 
   const predpHodnota = parseInt(formData.predpokladanaHodnota || '0', 10);
-  const financHodnota = parseInt(formData.financniHodnota || '0', 10);
-  const procenta = predpHodnota > 0 && financHodnota > 0 ? (financHodnota / predpHodnota) * 100 : null;
   const procentaLimit = formData.druhVZ === 'stavebni_prace' ? 15 : 10;
 
-  const absolutniOK = limit !== null && financHodnota > 0 ? financHodnota < limit : null;
-  const procentaOK = procenta !== null ? procenta < procentaLimit : null;
-  const deminimisOK = absolutniOK === true && procentaOK === true && formData.deminimisNemeniPovahu === 'ano';
+  const nadlimitniLimit = useMemo(() =>
+    getNadlimitniLimit(formData.zadavatelType, formData.druhVZ),
+    [formData.zadavatelType, formData.druhVZ]
+  );
 
+  const vzmrLimit = useMemo(() =>
+    getVZMRLimit(formData.druhVZ),
+    [formData.druhVZ]
+  );
+
+  const vypoctenyRezim = useMemo(() => {
+    if (vzmrLimit === null) return null;
+    if (nadlimitniLimit === null) return null;
+    if (predpHodnota <= 0) return null;
+    if (predpHodnota <= vzmrLimit) return 'maly_rozsah';
+    return predpHodnota >= nadlimitniLimit ? 'nadlimitni' : 'podlimitni';
+  }, [vzmrLimit, nadlimitniLimit, predpHodnota]);
+
+  const deminimisNotApplicableReason = useMemo(() => {
+    if (!formData.vzRezim) return null;
+
+    if (formData.vzRezim === 'maly_rozsah') {
+      return 'De minimis test se neaplikuje, protože jde o veřejnou zakázku malého rozsahu.';
+    }
+    if (formData.vzRezim === 'koncese_maly') {
+      return 'De minimis test se neaplikuje, protože jde o koncesi malého rozsahu.';
+    }
+    if (formData.vzRezim === 'vyjimka_29') {
+      return 'De minimis test se neaplikuje, protože jde o výjimku dle § 29 ZZVZ.';
+    }
+    if (formData.vzRezim === 'vyjimka_30') {
+      return 'De minimis test se neaplikuje, protože jde o výjimku dle § 30 ZZVZ.';
+    }
+
+    if (
+      formData.zadavatelType === 'sektorovy' &&
+      nadlimitniLimit !== null &&
+      predpHodnota > 0 &&
+      predpHodnota < nadlimitniLimit
+    ) {
+      return 'De minimis test se neaplikuje, protože jde o sektorovou zakázku pod limitem nadlimitního režimu (možná aplikace zvláštního pravidla dle § 158 ZZVZ).';
+    }
+
+    return null;
+  }, [formData.vzRezim, formData.zadavatelType, nadlimitniLimit, predpHodnota]);
+
+  const deminimisApplicable = deminimisNotApplicableReason === null;
+
+  const rezimValidation = useMemo(() => {
+    if (!formData.vzRezim || !formData.zadavatelType || !formData.druhVZ || predpHodnota <= 0) {
+      return null;
+    }
+
+    const konceseMalyLimit = getKonceseMalyLimit();
+    const commonDetail = (vzmrLimit !== null && nadlimitniLimit !== null)
+      ? `Finanční limity: VZMR do ${formatCurrency(vzmrLimit)}, podlimitní režim nad ${formatCurrency(vzmrLimit)} a pod ${formatCurrency(nadlimitniLimit)}, nadlimitní režim od ${formatCurrency(nadlimitniLimit)}.`
+      : null;
+
+    if (formData.vzRezim === 'vyjimka_29' || formData.vzRezim === 'vyjimka_30') {
+      return {
+        tone: 'info' as const,
+        mismatch: false,
+        title: 'Zvolen je režim zákonné výjimky',
+        message: `Byl zvolen režim ${getRezimAfterWordRezim(formData.vzRezim)}. U zakázek v režimu výjimky se limity pro nadlimitní/podlimitní režim použijí jen podpůrně a je nutné individuální právní posouzení.`,
+        detail: commonDetail,
+      };
+    }
+
+    if (!vypoctenyRezim) {
+      return {
+        tone: 'info' as const,
+        mismatch: false,
+        title: 'Nelze dopočítat odpovídající režim',
+        message: 'Pro vyhodnocení režimu doplňte typ zadavatele, druh veřejné zakázky a původní hodnotu závazku.',
+        detail: null,
+      };
+    }
+
+    if (formData.vzRezim === 'koncese_maly') {
+      if (formData.druhVZ !== 'sluzby') {
+        return {
+          tone: 'warn' as const,
+          mismatch: true,
+          title: 'Nesoulad zvoleného režimu s druhem veřejné zakázky',
+          message: 'Režim koncese malého rozsahu je určen pro koncesi na služby. Pro zvolený druh veřejné zakázky zvažte standardní režim VZMR, podlimitní nebo nadlimitní.',
+          detail: commonDetail,
+        };
+      }
+
+      if (predpHodnota > konceseMalyLimit) {
+        return {
+          tone: 'warn' as const,
+          mismatch: true,
+          title: 'Nesoulad zvoleného režimu s hodnotou závazku',
+          message: `Původní hodnota závazku neodpovídá režimu koncese malého rozsahu. Limit pro koncesi malého rozsahu je do ${formatCurrency(konceseMalyLimit)}.` +
+            ` Podle uvedené hodnoty odpovídá režim ${getRezimAfterWordRezim(vypoctenyRezim)}.`,
+          detail: commonDetail,
+        };
+      }
+
+      return {
+        tone: 'ok' as const,
+        mismatch: false,
+        title: 'Režim odpovídá zadaným údajům',
+        message: `Pro koncesi malého rozsahu platí limit do ${formatCurrency(konceseMalyLimit)} a zadaná hodnota jej nepřekračuje.`,
+        detail: commonDetail,
+      };
+    }
+
+    if (formData.vzRezim !== vypoctenyRezim) {
+      return {
+        tone: 'warn' as const,
+        mismatch: true,
+        title: 'Nesoulad zvoleného režimu s hodnotou závazku',
+        message: `⚠️ Původní hodnota závazku neodpovídá zvolenému režimu veřejné zakázky. Vybrán je režim ${getRezimAfterWordRezim(formData.vzRezim)}, ale podle Vámi uvedené hodnoty závazku se jedná o režim ${getRezimAfterWordRezim(vypoctenyRezim)}.`,
+        detail: commonDetail,
+      };
+    }
+
+    if (formData.zadavatelType === 'sektorovy' && nadlimitniLimit !== null && predpHodnota < nadlimitniLimit) {
+      return {
+        tone: 'info' as const,
+        mismatch: false,
+        title: 'Upozornění pro sektorového zadavatele',
+        message: 'U sektorových veřejných zakázek pod finančním limitem nadlimitního režimu může být aplikovatelné zvláštní pravidlo dle § 158 ZZVZ (výjimka z povinnosti zadat zakázku v zadávacím řízení).',
+        detail: `Nadlimitní limit pro tento případ činí ${formatCurrency(nadlimitniLimit)}.`,
+      };
+    }
+
+    return {
+      tone: 'ok' as const,
+      mismatch: false,
+      title: 'Režim odpovídá zadaným údajům',
+      message: `Zvolený režim odpovídá hodnotě závazku a typu zadavatele: ${getRezimLabel(formData.vzRezim)}.`,
+      detail: commonDetail,
+    };
+  }, [
+    formData.vzRezim,
+    formData.zadavatelType,
+    formData.druhVZ,
+    predpHodnota,
+    vzmrLimit,
+    nadlimitniLimit,
+    vypoctenyRezim,
+  ]);
+
+  const financHodnota = parseInt(formData.financniHodnota || '0', 10);
+  const deminimisPredchoziHodnota4 = parseInt(formData.predchoziZmenyHodnota4 || '0', 10);
+  const deminimisPredchoziHodnota56 = parseInt(formData.predchoziZmenyHodnota56 || '0', 10);
+  const deminimisPredchoziHodnota = deminimisPredchoziHodnota4 + deminimisPredchoziHodnota56;
+  const deminimisPredchoziSoucet = formData.predchoziZmenyHodnota4.trim().length > 0 && formData.predchoziZmenyHodnota56.trim().length > 0 ? deminimisPredchoziHodnota : null;
+  const deminimisVstupyKompletni =
+    formData.financniHodnota.trim().length > 0 &&
+    formData.predchoziZmenyHodnota4.trim().length > 0 &&
+    formData.predchoziZmenyHodnota56.trim().length > 0;
+  const deminimisPosuzovanaCastka = deminimisVstupyKompletni && deminimisPredchoziSoucet !== null
+    ? financHodnota + deminimisPredchoziSoucet
+    : null;
+  const deminimisProcentniLimit = predpHodnota > 0 ? (predpHodnota * procentaLimit) / 100 : null;
+  // Efektivní limit de minimis = nižší z procentního limitu a nadlimitního finančního limitu (obě podmínky písm. a) a b) musí být splněny)
+  const deminimisEfektivniLimit = deminimisProcentniLimit !== null && nadlimitniLimit !== null
+    ? Math.min(deminimisProcentniLimit, nadlimitniLimit)
+    : deminimisProcentniLimit;
+  const deminimisProcentaVycerpani = predpHodnota > 0 && deminimisPosuzovanaCastka !== null ? (deminimisPosuzovanaCastka / predpHodnota) * 100 : null;
+  const absolutniOK = deminimisApplicable && nadlimitniLimit !== null && deminimisPosuzovanaCastka !== null ? deminimisPosuzovanaCastka < nadlimitniLimit : null;
+  const procentaOK = deminimisApplicable && deminimisProcentniLimit !== null && deminimisPosuzovanaCastka !== null ? deminimisPosuzovanaCastka < deminimisProcentniLimit : null;
+  const deminimisFinancneOK = deminimisApplicable && absolutniOK === true && procentaOK === true;
+  const deminimisPovahaOK = formData.deminimisAIPosouzeniPovahy === 'ano';
+  const deminimisOK = deminimisFinancneOK && deminimisPovahaOK;
+
+  const procentaAktualniZmeny = predpHodnota > 0 && financHodnota > 0 ? (financHodnota / predpHodnota) * 100 : null;
   const predchoziHodnota = parseInt(formData.predchoziZmenyHodnota || '0', 10);
   const kumulativni = predchoziHodnota + financHodnota;
   const kumulativniProcenta = predpHodnota > 0 && kumulativni > 0 ? (kumulativni / predpHodnota) * 100 : null;
   const limit30Prekrocen = kumulativniProcenta !== null ? kumulativniProcenta > 30 : false;
 
-  const isPodstatna = formData.podstatnaZmenaA || formData.podstatnaZmenaB || formData.podstatnaZmenaC;
-  const isNepodstatna = formData.podstatnaZmenaZadna && !isPodstatna;
+  const isPodstatna = formData.podstatnaAIPosouzeniA === 'ano' || formData.podstatnaAIPosouzeniB === 'ano' || formData.podstatnaAIPosouzeniC === 'ano';
+  const isNepodstatna = formData.podstatnaAIVyhodnoceno && !isPodstatna &&
+    formData.podstatnaAIPosouzeniA !== 'nevyhodnoceno' &&
+    formData.podstatnaAIPosouzeniB !== 'nevyhodnoceno' &&
+    formData.podstatnaAIPosouzeniC !== 'nevyhodnoceno';
+  // Potvrzená podstatná změna dle § 222 odst. 3 – blokuje aplikaci odst. 4, 5 a 6
+  const podstatnaPotvrzena = formData.podstatnaAIVyhodnoceno && isPodstatna;
 
-  const vyhrazenaPlneSplnena = formData.vyhrazenaZmena === 'ano' && formData.vyhrazenaZmenaDostacujici === 'ano' && formData.vyhrazenaZmenaNemeniPovahu === 'ano';
+  const vyhrazenaPlneSplnena = formData.vyhrazenaZmena === 'ano' && formData.vyhrazenaZmenaPopis.trim().length > 0;
   const vyhrazenaStopHere = vyhrazenaPlneSplnena;
 
-  const dodatecneOK = formData.dodatecnePrace === 'ano' && formData.dodatecnePraceNezbytne === 'ano' && formData.dodatecnePraceNemoznaZmena === 'ano' && formData.dodatecnePraceZnacneObtize === 'ano' && !limit30Prekrocen;
+  const dodatecneOK =
+    formData.dodatecnePrace === 'ano' &&
+    formData.dodatecneAIPosouzeniNemoznaZmena === 'ano' &&
+    formData.dodatecneAIPosouzeniZnacneObtize === 'ano' &&
+    !limit30Prekrocen;
 
   const nepredvidatelneOK = formData.nepredvidatelneOkolnosti === 'ano' && formData.nepredvidatelneNemeniPovahu === 'ano' && !limit30Prekrocen;
 
@@ -452,12 +728,18 @@ export default function App() {
   const verdict: Verdict = useMemo(() => {
     if (vyhrazenaStopHere) return { status: 'pripustna', paragraf: '§ 222 odst. 2 / § 100 odst. 1 ZZVZ', reason: 'Vyhrazená změna – přípustná bez nového ZŘ.', needsDodatek: true, needsOznameni: false };
     if (isNepodstatna) return { status: 'pripustna', paragraf: '§ 222 odst. 3 ZZVZ (a contrario)', reason: 'Změna nevykazuje znaky podstatné změny dle § 222 odst. 3.', needsDodatek: true, needsOznameni: false };
-    if (deminimisOK) return { status: 'pripustna', paragraf: '§ 222 odst. 4 ZZVZ', reason: `Splněna de minimis výjimka (hodnota < ${procentaLimit} % a < nadlimitní práh, nemění povahu VZ).`, needsDodatek: true, needsOznameni: false };
-    if (dodatecneOK) return { status: 'pripustna', paragraf: '§ 222 odst. 5 ZZVZ', reason: 'Přípustné jako nezbytné dodatečné plnění od původního dodavatele.', needsDodatek: true, needsOznameni: true };
+    // Je-li potvrzena podstatná změna dle § 222 odst. 3, výjimky dle odst. 4, 5 a 6 nelze aplikovat
+    if (podstatnaPotvrzena) {
+      if (zamenaOK) return { status: 'pripustna', paragraf: '§ 222 odst. 7 ZZVZ', reason: 'Záměna položek soupisu splňuje všechny podmínky.', needsDodatek: true, needsOznameni: false };
+      if (zmenaDodavateleOK) return { status: 'pripustna', paragraf: '§ 222 odst. 10 ZZVZ', reason: 'Změna dodavatele na základě zákonného titulu, nový dodavatel splňuje kvalifikaci.', needsDodatek: true, needsOznameni: false };
+      return { status: 'nepripustna', paragraf: '§ 222 odst. 3 ZZVZ', reason: 'Potvrzena podstatná změna závazku dle § 222 odst. 3 ZZVZ. Výjimky dle § 222 odst. 4, 5 a 6 ZZVZ nelze aplikovat. Věc vyžaduje nové zadávací řízení.', needsDodatek: false, needsOznameni: false };
+    }
+    if (deminimisOK) return { status: 'pripustna', paragraf: '§ 222 odst. 4 ZZVZ', reason: `Splněna de minimis výjimka (součet aktuální a předchozích změn je pod nadlimitním prahem, pod ${procentaLimit} % původní hodnoty a změna nemění celkovou povahu VZ).`, needsDodatek: true, needsOznameni: false };
+    if (dodatecneOK) return { status: 'pripustna', paragraf: '§ 222 odst. 5 ZZVZ', reason: 'Přípustné jako nezbytné dodatečné plnění od původního dodavatele; změna dodavatele není možná z ekonomických nebo technických důvodů a současně by způsobila značné obtíže nebo výrazné zvýšení nákladů.', needsDodatek: true, needsOznameni: true };
     if (nepredvidatelneOK) return { status: 'pripustna', paragraf: '§ 222 odst. 6 ZZVZ', reason: 'Přípustná z důvodu nepředvídatelných okolností, nemění povahu VZ, v rámci 30% limitu.', needsDodatek: true, needsOznameni: true };
     if (zamenaOK) return { status: 'pripustna', paragraf: '§ 222 odst. 7 ZZVZ', reason: 'Záměna položek soupisu splňuje všechny podmínky.', needsDodatek: true, needsOznameni: false };
     if (zmenaDodavateleOK) return { status: 'pripustna', paragraf: '§ 222 odst. 10 ZZVZ', reason: 'Změna dodavatele na základě zákonného titulu, nový dodavatel splňuje kvalifikaci.', needsDodatek: true, needsOznameni: false };
-    if (isPodstatna && formData.deminimisNemeniPovahu === 'ne' && formData.dodatecnePrace === 'ne' && formData.nepredvidatelneOkolnosti === 'ne') {
+    if (isPodstatna && formData.deminimisAIPosouzeniPovahy === 'ne' && formData.dodatecnePrace === 'ne' && formData.nepredvidatelneOkolnosti === 'ne') {
       return { status: 'nepripustna', paragraf: '§ 222 odst. 3 ZZVZ', reason: 'Jedná se o podstatnou změnu a žádná zákonná výjimka není splněna.', needsDodatek: false, needsOznameni: false };
     }
     if (limit30Prekrocen) return { status: 'nepripustna', paragraf: '§ 222 odst. 9 ZZVZ', reason: 'Kumulativní 30% limit dle § 222 odst. 9 ZZVZ je překročen.', needsDodatek: false, needsOznameni: false };
@@ -488,6 +770,7 @@ export default function App() {
       setFormData(INITIAL_FORM);
       setShowStanovisko(false);
       setUploadedFiles([]);
+      setResenaSituaceLocked(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
@@ -541,13 +824,13 @@ export default function App() {
         {/* ══════════════════════════════════════════
             SEKCE 1 – IDENTIFIKACE ZADAVATELE
         ══════════════════════════════════════════ */}
-        <SectionCard step={1} total={9} title="Identifikace zadavatele" subtitle="Typ zadavatele pro určení nadlimitních prahů">
+        <SectionCard step={1} total={9} title="Identifikace zadavatele" subtitle="Typ zadavatele pro určení finančních limitů pro nadlimitní režim">
           <div className="space-y-4">
             {/* Typ zadavatele */}
             <div>
               <label className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-1.5">
                 <span>Typ zadavatele <span className="text-red-500">*</span></span>
-                <Tooltip>Určete typ zadavatele podle § 4 ZZVZ. Typ ovlivňuje nadlimitní prahy pro změny závazku.</Tooltip>
+                <Tooltip>Určete typ zadavatele podle § 4 ZZVZ. Typ ovlivňuje finanční limity pro nadlimitní režim při změnách závazku.</Tooltip>
               </label>
               <select value={formData.zadavatelType} onChange={e => upd('zadavatelType', e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent text-sm transition-all">
@@ -555,8 +838,11 @@ export default function App() {
                 {ZADAVATEL_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.full}</option>)}
               </select>
               <InfoToggle>
-                Typ zadavatele je klíčový pro stanovení nadlimitních prahů dle nařízení vlády č. 405/2023 Sb. a evropských nařízení platných od 1. 1. 2026.
-                Stát, ČNB a státní PO mají nižší prahy (3 491 000 Kč pro dodávky/služby) než územní samospráva (5 386 000 Kč) nebo sektorový zadavatel (10 773 000 Kč).
+                Typ zadavatele je klíčový pro stanovení finančních limitů pro nadlimitní režim dle nařízení vlády č. 172/2016 Sb. a § 4 ZZVZ.
+                Pro dodávky a služby platí limit 3 491 000 Kč pro zadavatele podle § 4 odst. 1 písm. a) až c) ZZVZ, 5 386 000 Kč pro § 4 odst. 1 písm. d) a e), § 4 odst. 2 a § 4 odst. 5 ZZVZ a 10 773 000 Kč pro sektorové zakázky a zakázky v oblasti obrany nebo bezpečnosti.
+                Pro stavební práce činí finanční limit 134 764 000 Kč.
+                Pro orientaci: veřejná zakázka malého rozsahu je podle § 27 ZZVZ do 3 000 000 Kč u dodávek/služeb a do 9 000 000 Kč u stavebních prací.
+                Všechny uvedené finanční limity jsou bez daně z přidané hodnoty (DPH).
               </InfoToggle>
             </div>
           </div>
@@ -572,7 +858,7 @@ export default function App() {
               <div>
                 <label className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-1.5">
                   <span>Druh veřejné zakázky <span className="text-red-500">*</span></span>
-                  <Tooltip>Určete předmět VZ: dodávky, služby nebo stavební práce. Ovlivňuje limity de minimis (10 % nebo 15 %).</Tooltip>
+                  <Tooltip>Vyberte odpovídající předmět veřejné zakázky: dodávky, služby nebo stavební práce. Tento parametr ovlivňuje limity de minimis (10 % nebo 15 %).</Tooltip>
                 </label>
                 <select value={formData.druhVZ} onChange={e => upd('druhVZ', e.target.value as DruhVZ)}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent text-sm">
@@ -584,7 +870,7 @@ export default function App() {
               <div>
                 <label className="flex items-center gap-2 text-sm font-medium text-gray-800 mb-1.5">
                   <span>Režim veřejné zakázky <span className="text-red-500">*</span></span>
-                  <Tooltip>Zadávací režim původní VZ: nadlimitní, podlimitní, zakázka malého rozsahu atp.</Tooltip>
+                  <Tooltip>Vyberte odpovídající režim veřejné zakázky: nadlimitní, podlimitní, veřejná zakázka malého rozsahu atp.</Tooltip>
                 </label>
                 <select value={formData.vzRezim} onChange={e => upd('vzRezim', e.target.value as VZRezim)}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-700 focus:border-transparent text-sm">
@@ -601,11 +887,11 @@ export default function App() {
             )}
 
             <NumberInput 
-              label="Předpokládaná hodnota veřejné zakázky" 
+              label="Původní hodnota závazku" 
               value={formData.predpokladanaHodnota} 
               onChange={v => upd('predpokladanaHodnota', v)} 
               required 
-              tooltip="Původní předpokládaná hodnota VZ bez DPH dle § 6 ZZVZ v době zahájení zadávacího řízení."
+              tooltip="Upřesněte, jaká je původní hodnota závazku smlouvy na veřejnou zakázku. Původní hodnotou závazku je cena sjednaná ve smlouvě na veřejnou zakázku, upravená v souladu s ustanoveními o změně ceny, obsahuje-li smlouva taková ustanovení. Zjednodušeně řečeno se jedná o původní smluvní cenu uvedenou ve smlouvě, případně tuto cenu upravenou o mechanismy změny ceny."
             />
 
             {/* Automaticky spočítaný limit */}
@@ -622,15 +908,30 @@ export default function App() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-gray-500">Limit de minimis ({procentaLimit} %)</div>
+                    <div className="text-xs text-gray-500">Limit de minimis (§ 222 odst. 4)</div>
                     <div className="font-bold text-purple-900">
-                      {predpHodnota > 0 ? formatCurrency(Math.round(predpHodnota * procentaLimit / 100)) : '—'}
+                      {deminimisApplicable
+                        ? (deminimisEfektivniLimit !== null ? formatCurrency(Math.round(deminimisEfektivniLimit)) : '—')
+                        : 'Nepoužije se'}
                     </div>
                   </div>
                 </div>
-                {predpHodnota > 0 && limit !== null && predpHodnota > limit && (
-                  <div className="text-xs text-orange-700 bg-orange-50 border border-orange-200 rounded p-2">
-                    ⚠️ Předpokládaná hodnota VZ přesahuje nadlimitní práh – jedná se o nadlimitní zakázku.
+                {!deminimisApplicable && deminimisNotApplicableReason && (
+                  <div className="text-xs rounded p-2 border text-orange-700 bg-orange-50 border-orange-200">
+                    {deminimisNotApplicableReason}
+                  </div>
+                )}
+                {rezimValidation && (
+                  <div className={`text-xs rounded p-2 border ${
+                    rezimValidation.tone === 'warn'
+                      ? 'text-orange-700 bg-orange-50 border-orange-200'
+                      : rezimValidation.tone === 'ok'
+                        ? 'text-green-700 bg-green-50 border-green-200'
+                        : 'text-purple-700 bg-purple-50 border-purple-200'
+                  }`}>
+                    <div className="font-semibold">{rezimValidation.title}</div>
+                    <div className="mt-1">{rezimValidation.message}</div>
+                    {rezimValidation.detail && <div className="mt-1">{rezimValidation.detail}</div>}
                   </div>
                 )}
               </div>
@@ -639,23 +940,133 @@ export default function App() {
         </SectionCard>
 
         {/* ══════════════════════════════════════════
+            SEKCE 3 – POPIS ŘEŠENÉ SITUACE
+        ══════════════════════════════════════════ */}
+        <SectionCard step={3} total={9} title="Popis aktuálně řešené situace (změna závazku)" subtitle="Skutková podstata, časové okolnosti a důvody změny">
+          <TextareaInput
+            label="Co nejpodrobněji popište situaci, kvůli které potřebujete posoudit změnu závazku"
+            value={formData.resenaSituace}
+            onChange={v => upd('resenaSituace', v)}
+            maxLength={7000}
+            rows={9}
+            required
+            disabled={resenaSituaceLocked}
+            resizable
+            placeholder="Popište skutkovou podstatu, časovou osu, kdy a jak problém vznikl, co bylo a nebylo předvídatelné, zda je nutná změna dodavatele, proč je změna potřeba, jaké jsou dopady na plnění, termíny, cenu a jaké varianty řešení byly zvažovány."
+            tooltip="Podrobný popis situace je klíčový pro právní posouzení podstatnosti změny závazku dle § 222 ZZVZ."
+          />
+
+          <div className="text-xs rounded p-3 border border-purple-200 bg-purple-50 text-purple-900">
+            <strong>Instrukce k popisu:</strong> Popište celou situaci vlastními slovy. Uveďte všechny podstatné skutkové a právní okolnosti, dosavadní kroky, interní úvahy a argumenty.
+          </div>
+
+          <div className="mt-4">
+            <NumberInput
+              label="Hodnota aktuální změny závazku"
+              value={formData.financniHodnota}
+              onChange={v => upd('financniHodnota', v)}
+              required
+              tooltip="Povinný údaj pro finanční test de minimis (§ 222 odst. 4) i navazující testy dle § 222 odst. 5 a 6 ZZVZ."
+            />
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <NumberInput
+              label="Celková hodnota předchozích změn dle § 222 odst. 4 ZZVZ"
+              value={formData.predchoziZmenyHodnota4}
+              onChange={v => upd('predchoziZmenyHodnota4', v)}
+              required
+              tooltip="Uveďte součet hodnot změn závazku, které již byly realizovány na základě § 222 odst. 4 ZZVZ (de minimis). Pokud žádné nebyly, zadejte 0."
+            />
+            <NumberInput
+              label="Celková hodnota předchozích změn dle § 222 odst. 5 a 6 ZZVZ"
+              value={formData.predchoziZmenyHodnota56}
+              onChange={v => upd('predchoziZmenyHodnota56', v)}
+              required
+              tooltip="Uveďte součet hodnot změn závazku, které již byly realizovány na základě § 222 odst. 5 nebo 6 ZZVZ. Pokud žádné nebyly, zadejte 0."
+            />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setResenaSituaceLocked(true)}
+              disabled={resenaSituaceLocked || formData.resenaSituace.trim().length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Uložit popis situace
+            </button>
+            <button
+              type="button"
+              onClick={() => setResenaSituaceLocked(false)}
+              disabled={!resenaSituaceLocked}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-purple-300 text-purple-800 text-sm font-semibold bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Upravit popis situace
+            </button>
+            <button
+              type="button"
+              disabled
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold opacity-60 cursor-not-allowed"
+              title="V produkční verzi bude pod tlačítkem napojen AI asistent."
+            >
+              Vyprecizovat podrobný popis řešené situace
+            </button>
+            <span className="text-xs text-gray-500">
+              {resenaSituaceLocked ? 'Text je uzamčen pro editaci.' : 'Po uložení se text uzamkne, tlačítkem Upravit jej lze znovu odemknout.'}
+            </span>
+          </div>
+
+          <InfoToggle>
+            Uveďte zejména: přesný popis problému, časové okolnosti (kdy se situace objevila), prvek předvídatelnosti,
+            důvody navrhované změny, dopady na rozsah plnění/cenu/termíny, potřebu případné změny dodavatele,
+            dosavadní kroky zadavatele a důvody, proč není vhodné jiné řešení.
+          </InfoToggle>
+
+          {/* Přílohy */}
+          <div className="mt-4">
+            <div className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-yellow-800 mb-3">
+              <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-600" />
+              <div>
+                <strong>Upozornění k přílohám:</strong> Nahrávejte pouze <strong>anonymizované dokumenty</strong> (smlouvy, ZD, dodatky, korespondence). Odstraňte osobní údaje, IČO a citlivé obchodní informace. <strong>Za obsah příloh odpovídá uživatel.</strong> Podporované formáty: PDF, DOCX, DOC, TXT (max. 10 MB).
+              </div>
+            </div>
+            <div className="relative">
+              <input type="file" id="file-upload-step-3" multiple accept=".pdf,.doc,.docx,.txt" onChange={handleFile} className="hidden" />
+              <label htmlFor="file-upload-step-3" className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition-colors text-sm text-gray-600">
+                <Upload className="w-4 h-4" /> Nahrát přílohy (nepovinné)
+              </label>
+            </div>
+            {uploadedFiles.length > 0 && (
+              <div className="mt-2 space-y-1.5">
+                {uploadedFiles.map((f, i) => (
+                  <div key={i} className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                    <FileText className="w-4 h-4 text-purple-500 flex-shrink-0" />
+                    <span className="flex-1 text-xs text-gray-700 truncate">{f.name}</span>
+                    <span className="text-xs text-gray-400">{fmtSize(f.size)}</span>
+                    <button onClick={() => removeFile(i)} className="p-0.5 text-red-500 hover:bg-red-50 rounded"><X className="w-4 h-4" /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </SectionCard>
+
+        {/* ══════════════════════════════════════════
             SEKCE 3 – VYHRAZENÁ ZMĚNA (TEST 1)
         ══════════════════════════════════════════ */}
-        <SectionCard step={3} total={9} title="Test 1: Vyhrazená změna" subtitle="§ 222 odst. 2 ve spojení s § 100 odst. 1 ZZVZ">
+        <SectionCard step={4} total={9} title="Ověření vyhrazené změny dle § 100 odst. 1 ZZVZ" subtitle="Ustanovení § 222 odst. 2 ve spojení s § 100 odst. 1 ZZVZ">
           <RadioGroup
-            label="Je nastalá situace ře��itelná prostřednictvím vyhrazené změny dle § 100 odst. 1 ZZVZ, která byla uvedena v zadávací dokumentaci či smlouvě?"
+            label="Je nastalá situace řešitelná prostřednictvím vyhrazené změny dle § 100 odst. 1 ZZVZ, která byla uvedena v zadávací dokumentaci či smlouvě?"
             value={formData.vyhrazenaZmena}
             onChange={v => upd('vyhrazenaZmena', v)}
-            tooltip="Zadavatel si může vyhradit právo změnit smlouvu, pokud změna byla předvídána v zadávací dokumentaci a ve smlouvě."
+            tooltip="Zadavatel si může vyhradit právo změnit smlouvu, pokud podmínky změny a její obsah byly jednoznačně vymezeny a změna nemění celkovou povahu veřejné zakázky."
             options={[
-              { value: 'ano', label: 'ANO', description: 'Situace je pokryta vyhrazenou změnou' },
+              { value: 'ano', label: 'ANO', description: 'Domnívám se, že situace je pokryta vyhrazenou změnou' },
               { value: 'ne', label: 'NE', description: 'Vyhrazená změna nebyla sjednána nebo nepokrývá tuto situaci' },
             ]}
           />
           <InfoToggle>
-            <strong>§ 100 odst. 1 ZZVZ:</strong> Zadavatel si může změnu vyhradit, pokud jsou podmínky a obsah změny jednoznačně vymezeny
-            a změna nemění celkovou povahu VZ. Dle judikatury ÚOHS (S0485/2017) musí být výhrada popsána tak přesně,
-            aby nevyžadovala další jednání. Pouhé generické doložky (např. „cena se může měnit") nestačí.
+            <strong>Ust. § 100 odst. 1 ZZVZ:</strong> Zadavatel si může v zadávací dokumentaci vyhradit změnu závazku ze smlouvy na veřejnou zakázku nebo rámcové dohody, pokud jsou podmínky pro tuto změnu a její obsah jednoznačně vymezeny a změna nemění celkovou povahu veřejné zakázky. Taková změna se může týkat rozsahu dodávek, služeb nebo stavebních prací, ceny nebo jiných obchodních nebo technických podmínek.
           </InfoToggle>
 
           {formData.vyhrazenaZmena === 'ano' && (
@@ -665,46 +1076,40 @@ export default function App() {
                 value={formData.vyhrazenaZmenaPopis}
                 onChange={v => upd('vyhrazenaZmenaPopis', v)}
                 placeholder="Přepište nebo parafrázujte přesné znění výhrady..."
-                maxLength={1000}
+                maxLength={5000}
                 tooltip="Citujte přesné znění výhrady ze smlouvy nebo zadávací dokumentace."
               />
-              <RadioGroup
-                label="Pokrývá tato výhrada dostatečně určitě řešenou situaci?"
-                value={formData.vyhrazenaZmenaDostacujici}
-                onChange={v => upd('vyhrazenaZmenaDostacujici', v)}
-                tooltip="Výhrada musí být natolik konkrétní, aby nevyžadovala další jednání o podmínkách změny."
-                options={[
-                  { value: 'ano', label: 'ANO – výhrada je dostatečně určitá' },
-                  { value: 'ne', label: 'NE – výhrada je příliš obecná nebo tuto situaci nepokrývá' },
-                ]}
-              />
-              <RadioGroup
-                label="Nemění uvažovaná změna celkovou povahu veřejné zakázky?"
-                value={formData.vyhrazenaZmenaNemeniPovahu}
-                onChange={v => upd('vyhrazenaZmenaNemeniPovahu', v)}
-                tooltip="Změna nesmí změnit charakter VZ tak, že by šlo o jinou zakázku (např. z dodávek na služby)."
-                options={[
-                  { value: 'ano', label: 'ANO – celková povaha VZ zůstává zachována' },
-                  { value: 'ne', label: 'NE – změna by měnila celkovou povahu VZ' },
-                ]}
-              />
+              <button
+                type="button"
+                disabled
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold opacity-60 cursor-not-allowed"
+                title="V produkční verzi bude pod tlačítkem napojen AI asistent."
+              >
+                Ověřit použitelnost vyhrazené změny na řešenou situaci
+              </button>
+              <p className="text-xs text-purple-800">
+                Náhled funkce: v produkční verzi bude pod tímto tlačítkem napojen AI asistent pro právní předvyhodnocení.
+              </p>
             </div>
           )}
 
           {/* Mezizávěr – vyhrazená změna */}
-          {formData.vyhrazenaZmena === 'ano' && formData.vyhrazenaZmenaDostacujici && formData.vyhrazenaZmenaNemeniPovahu && (
+          {formData.vyhrazenaZmena === 'ano' && formData.vyhrazenaZmenaPopis.trim().length > 0 && (
             vyhrazenaPlneSplnena ? (
-              <IntermediateResult color="green" title="✓ Mezizávěr: Změna může být posouzena jako přípustná vyhrazená změna dle § 222 odst. 2 ZZVZ.">
+              <IntermediateResult color="green" title="✓ Mezizávěr: Změna může být posouzena jako přípustná změna závazku dle § 222 odst. 2 ZZVZ. Nejedná se o podstatnou změnu závazku.">
                 Podmínky vyhrazené změny jsou splněny. Uzavřete dodatek ke smlouvě. Doporučujeme ověřit, zda jsou splněny přesně podmínky definované v ZD.
               </IntermediateResult>
             ) : (
               <IntermediateResult color="orange" title="⚠️ Mezizávěr: Vyhrazená změna zřejmě nepokrývá tuto situaci. Pokračujte posouzením dalších výjimek.">
-                {formData.vyhrazenaZmenaDostacujici === 'ne' ? 'Výhrada je příliš obecná nebo nepokrývá tuto situaci přesně.' : 'Změna by měnila celkovou povahu VZ.'}
+                Vyhrazená změna nebyla dostatečně doložena textem výhrady.
               </IntermediateResult>
             )
           )}
           {formData.vyhrazenaZmena === 'ne' && (
-            <IntermediateResult color="blue" title="Pokračujte posouzením podstatnosti změny dle § 222 odst. 3 ZZVZ." />
+            <IntermediateResult color="blue" title="Změnu závazku nelze posoudit jako vyhrazenou změnu dle § 222 odst. 2 ve spojení s § 100 odst. 1 ZZVZ.">
+              Pokud vyhrazená změna nebyla sjednána nebo nepokrývá řešenou situaci, není možné změnu závazku opřít o tento právní titul.
+              Pokračujte posouzením podstatnosti změny dle § 222 odst. 3 ZZVZ a dalších výjimek podle § 222 odst. 4 až 7 a 10 ZZVZ.
+            </IntermediateResult>
           )}
         </SectionCard>
 
@@ -715,185 +1120,194 @@ export default function App() {
             {/* ══════════════════════════════════════════
                 SEKCE 4 – PODSTATNÁ ZMĚNA (TEST 2)
             ══════════════════════════════════════════ */}
-            <SectionCard step={3} total={9} title="Test 2: Podstatná změna" subtitle="§ 222 odst. 3 ZZVZ – kritéria podstatné změny">
-              <p className="text-sm text-gray-600 mb-4">
-                Odpovězte na každou z níže uvedených otázek. Pokud je alespoň jedna odpověď <strong>ANO</strong>,
-                existuje indicie podstatné změny – avšak i tehdy mohou být aplikovatelné výjimky.
-              </p>
+            <SectionCard step={5} total={9} title="Ověření podstatné změny dle § 222 odst. 3 ZZVZ" subtitle="Asistované posouzení na základě podrobného popisu řešené situace">
+              <div className="space-y-4">
+                <p className="text-sm text-gray-600">
+                  V této sekci bude v produkční verzi AI asistent vyhodnocovat podrobný popis situace z kroku 3
+                  a posuzovat naplnění znaků podstatné změny dle § 222 odst. 3 ZZVZ.
+                </p>
 
-              {/* Kritérium a) */}
-              <div className={`mb-3 p-4 rounded-lg border transition-colors ${formData.podstatnaZmenaA ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
-                <div className="font-medium text-sm text-gray-800 mb-2 flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-5 h-5 bg-gray-200 text-gray-700 rounded-full text-xs font-bold">a</span>
-                  <span className="flex-1">Mohla by změna umožnit účast jiných dodavatelů nebo ovlivnit výběr dodavatele v původním ZŘ?</span>
-                  <Tooltip>Kritérium dle § 222 odst. 3 písm. a) – změna je podstatná, pokud rozšiřuje okruh potenciálních dodavatelů.</Tooltip>
-                </div>
-                <div className="flex gap-2">
-                  {['ano', 'ne'].map(v => (
-                    <label key={v} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border cursor-pointer text-sm transition-colors ${formData.podstatnaZmenaA === (v === 'ano') ? (v === 'ano' ? 'border-red-400 bg-red-100 text-red-800 font-medium' : 'border-green-400 bg-green-50 text-green-800 font-medium') : 'border-gray-200 hover:border-gray-300'}`}>
-                      <input type="radio" checked={v === 'ano' ? formData.podstatnaZmenaA : !formData.podstatnaZmenaA && formData.podstatnaZmenaZadna !== true}
-                        onChange={() => {
-                          upd('podstatnaZmenaA', v === 'ano');
-                          if (v === 'ano') upd('podstatnaZmenaZadna', false);
-                        }} className="w-3.5 h-3.5" />{v.toUpperCase()}
-                    </label>
-                  ))}
-                </div>
-                {formData.podstatnaZmenaA && (
-                  <div className="mt-3">
-                    <TextareaInput 
-                      label="Stručné odůvodnění (povinné):" 
-                      value={formData.podstatnaZmenaAPopis} 
-                      onChange={v => upd('podstatnaZmenaAPopis', v)} 
-                      required 
-                      maxLength={500} 
-                      rows={2}
-                      tooltip="Vysvětlete, proč by změna mohla ovlivnit okruh dodavatelů nebo jejich výběr."
-                    />
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold opacity-60 cursor-not-allowed"
+                  title="V produkční verzi bude pod tlačítkem napojen AI asistent pro automatické vyhodnocení."
+                >
+                  Vyhodnotit podstatnou změnu z popisu situace (AI)
+                </button>
+
+                {!formData.resenaSituace.trim() && (
+                  <div className="text-xs rounded p-2 border text-orange-700 bg-orange-50 border-orange-200">
+                    Pro budoucí vyhodnocení nejprve doplňte podrobný popis řešené situace v kroku 3.
                   </div>
                 )}
-              </div>
 
-              {/* Kritérium b) */}
-              <div className={`mb-3 p-4 rounded-lg border transition-colors ${formData.podstatnaZmenaB ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
-                <div className="font-medium text-sm text-gray-800 mb-2 flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-5 h-5 bg-gray-200 text-gray-700 rounded-full text-xs font-bold">b</span>
-                  <span className="flex-1">Mění změna ekonomickou rovnováhu závazku ve prospěch vybraného dodavatele způsobem nepředvídaným v původních podmínkách?</span>
-                  <Tooltip>Kritérium dle § 222 odst. 3 písm. b) – nepředvídané změny ekonomické rovnováhy ve prospěch dodavatele.</Tooltip>
-                </div>
-                <div className="flex gap-2">
-                  {['ano', 'ne'].map(v => (
-                    <label key={v} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border cursor-pointer text-sm transition-colors ${formData.podstatnaZmenaB === (v === 'ano') ? (v === 'ano' ? 'border-red-400 bg-red-100 text-red-800 font-medium' : 'border-green-400 bg-green-50 text-green-800 font-medium') : 'border-gray-200 hover:border-gray-300'}`}>
-                      <input type="radio" checked={v === 'ano' ? formData.podstatnaZmenaB : !formData.podstatnaZmenaB}
-                        onChange={() => {
-                          upd('podstatnaZmenaB', v === 'ano');
-                          if (v === 'ano') upd('podstatnaZmenaZadna', false);
-                        }} className="w-3.5 h-3.5" />{v.toUpperCase()}
-                    </label>
-                  ))}
-                </div>
-                {formData.podstatnaZmenaB && (
-                  <div className="mt-3">
-                    <TextareaInput 
-                      label="Stručné odůvodnění (povinné):" 
-                      value={formData.podstatnaZmenaBPopis} 
-                      onChange={v => upd('podstatnaZmenaBPopis', v)} 
-                      required 
-                      maxLength={500} 
-                      rows={2}
-                      tooltip="Popište, jak změna mění ekonomickou rovnováhu smlouvy ve prospěch dodavatele."
-                    />
-                  </div>
-                )}
-              </div>
+                <div className="space-y-3">
+                  {[
+                    {
+                      key: 'a',
+                      text: '1) Zda změna smluvních podmínek mohla umožnit účast jiných dodavatelů nebo ovlivnit výběr dodavatele v původním zadávacím řízení.',
+                      posouzeni: formData.podstatnaAIPosouzeniA,
+                      oduvodneni: formData.podstatnaAIOduvodneniA,
+                    },
+                    {
+                      key: 'b',
+                      text: '2) Zda změna smluvních podmínek mění ekonomickou rovnováhu závazku ve prospěch vybraného dodavatele.',
+                      posouzeni: formData.podstatnaAIPosouzeniB,
+                      oduvodneni: formData.podstatnaAIOduvodneniB,
+                    },
+                    {
+                      key: 'c',
+                      text: '3) Zda změna smluvních podmínek vede k významnému rozšíření rozsahu plnění veřejné zakázky.',
+                      posouzeni: formData.podstatnaAIPosouzeniC,
+                      oduvodneni: formData.podstatnaAIOduvodneniC,
+                    },
+                  ].map((item) => {
+                    const tone = item.posouzeni === 'ano'
+                      ? 'border-red-300 bg-red-50 text-red-800'
+                      : item.posouzeni === 'ne'
+                        ? 'border-green-300 bg-green-50 text-green-800'
+                        : 'border-gray-200 bg-gray-50 text-gray-700';
 
-              {/* Kritérium c) */}
-              <div className={`mb-3 p-4 rounded-lg border transition-colors ${formData.podstatnaZmenaC ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
-                <div className="font-medium text-sm text-gray-800 mb-2 flex items-center gap-2">
-                  <span className="inline-flex items-center justify-center w-5 h-5 bg-gray-200 text-gray-700 rounded-full text-xs font-bold">c</span>
-                  <span className="flex-1">Vede změna k významnému rozšíření rozsahu plnění veřejné zakázky?</span>
-                  <Tooltip>Kritérium dle § 222 odst. 3 písm. c) – významné rozšíření rozsahu zakázky nad původní rámec.</Tooltip>
+                    return (
+                      <div key={item.key} className={`rounded-lg border p-3 ${tone}`}>
+                        <div className="text-sm font-semibold">{item.text}</div>
+                        <div className="mt-1 text-xs font-medium">{getAIPosouzeniLabel(item.posouzeni)}</div>
+                        <div className="mt-1 text-xs opacity-90">
+                          {item.oduvodneni.trim()
+                            ? item.oduvodneni
+                            : 'Odůvodnění bude automaticky doplněno po vyhodnocení asistentem.'}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <div className="flex gap-2">
-                  {['ano', 'ne'].map(v => (
-                    <label key={v} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border cursor-pointer text-sm transition-colors ${formData.podstatnaZmenaC === (v === 'ano') ? (v === 'ano' ? 'border-red-400 bg-red-100 text-red-800 font-medium' : 'border-green-400 bg-green-50 text-green-800 font-medium') : 'border-gray-200 hover:border-gray-300'}`}>
-                      <input type="radio" checked={v === 'ano' ? formData.podstatnaZmenaC : !formData.podstatnaZmenaC}
-                        onChange={() => {
-                          upd('podstatnaZmenaC', v === 'ano');
-                          if (v === 'ano') upd('podstatnaZmenaZadna', false);
-                        }} className="w-3.5 h-3.5" />{v.toUpperCase()}
-                    </label>
-                  ))}
-                </div>
-                {formData.podstatnaZmenaC && (
-                  <div className="mt-3">
-                    <TextareaInput 
-                      label="Stručné odůvodnění (povinné):" 
-                      value={formData.podstatnaZmenaCPopis} 
-                      onChange={v => upd('podstatnaZmenaCPopis', v)} 
-                      required 
-                      maxLength={500} 
-                      rows={2}
-                      tooltip="Vysvětlete, jak dochází k významnému rozšíření rozsahu VZ."
-                    />
-                  </div>
-                )}
-              </div>
 
-              {/* Žádné kritérium */}
-              <CheckItem
-                label="Žádné z výše uveden��ch kritérií není naplněno – nejedná se o podstatnou změnu"
-                description="Dle mého posouzení nejsou naplněna žádná kritéria podstatné změny dle § 222 odst. 3 ZZVZ."
-                checked={formData.podstatnaZmenaZadna}
-                highlight="green"
-                onChange={v => {
-                  upd('podstatnaZmenaZadna', v);
-                  if (v) { upd('podstatnaZmenaA', false); upd('podstatnaZmenaB', false); upd('podstatnaZmenaC', false); }
-                }}
-              />
-              {formData.podstatnaZmenaZadna && (
-                <div className="mt-3">
-                  <TextareaInput label="Stručné odůvodnění:" value={formData.podstatnaZmenaZadnaPopis} onChange={v => upd('podstatnaZmenaZadnaPopis', v)} maxLength={500} rows={2} />
+                <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-800">
+                  <strong>Upozornění na rizika:</strong>{' '}
+                  {formData.podstatnaAIRizika.trim()
+                    ? formData.podstatnaAIRizika
+                    : 'Rizika budou po napojení asistenta doplňována automaticky podle konkrétních skutkových okolností.'}
                 </div>
-              )}
 
-              {/* Mezizávěr – podstatnost */}
-              {(isPodstatna || isNepodstatna) && (
-                isPodstatna ? (
-                  <IntermediateResult color="orange" title="⚠️ Mezizávěr: Indicie podstatné změny dle § 222 odst. 3 ZZVZ – pokračujte posouzením výjimek.">
-                    Naplněna kritéria: {[formData.podstatnaZmenaA && 'písm. a)', formData.podstatnaZmenaB && 'písm. b)', formData.podstatnaZmenaC && 'písm. c)'].filter(Boolean).join(', ')}.
-                    I při indiciích podstatnosti mohou být aplikovatelné výjimky dle § 222 odst. 4–7 a 10 ZZVZ.
-                  </IntermediateResult>
+                {formData.podstatnaAIVyhodnoceno ? (
+                  isPodstatna ? (
+                    <IntermediateResult color="orange" title="⚠️ Mezizávěr: Je naplněna alespoň jedna podmínka dle § 222 odst. 3 ZZVZ. Jedná se o podstatnou (nepřípustnou) změnu smlouvy.">
+                      Posouzení bude dále nutné konfrontovat s případnou aplikovatelností dalších zákonných výjimek.
+                    </IntermediateResult>
+                  ) : (
+                    <IntermediateResult color="green" title="✓ Mezizávěr: Dle asistovaného vyhodnocení nejsou naplněny znaky podstatné změny dle § 222 odst. 3 ZZVZ.">
+                      Pokračujte finančním testem a navazujícími výjimkami pro kompletní právní posouzení.
+                    </IntermediateResult>
+                  )
                 ) : (
-                  <IntermediateResult color="green" title="✓ Mezizávěr: Změna se jeví jako nepodstatná z hlediska § 222 odst. 3 ZZVZ.">
-                    Doporučujeme přesto ověřit finanční hodnotu a případně využít de minimis výjimky pro silnější právní oporu.
+                  <IntermediateResult color="blue" title="Vyhodnocení podstatné změny čeká na spuštění asistenta.">
+                    Sekce je připravena na produkční napojení. Po vyhodnocení budou automaticky doplněny závěry ke kritériím 1 až 3, jejich odůvodnění a rizika.
                   </IntermediateResult>
-                )
-              )}
+                )}
+              </div>
             </SectionCard>
 
             {/* ══════════════════════════════════════════
                 SEKCE 5 – FINANČNÍ TEST (TEST 3)
             ══════════════════════════════════════════ */}
-            <SectionCard step={4} total={9} title="Test 3: Finanční hodnota a de minimis výjimka" subtitle="§ 222 odst. 4 ZZVZ – nepodstatná změna">
-              <NumberInput
-                label="Finanční hodnota uvažované změny závazku (součet všech souvisejících nárůstů)"
-                value={formData.financniHodnota}
-                onChange={v => upd('financniHodnota', v)}
-                tooltip="Částka, o kterou se zvýší cena smlouvy oproti původní hodnotě. Zadejte celkovou hodnotu všech navýšení."
-              />
+            <SectionCard step={6} total={9} title="Ověření nepodstatné změny de minimis dle § 222 odst. 4 ZZVZ" subtitle="Automatický finanční test a budoucí AI posouzení celkové povahy veřejné zakázky">
+              {podstatnaPotvrzena && (
+                <div className="flex gap-3 p-4 rounded-lg bg-red-50 border-l-4 border-red-500 mb-5">
+                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-semibold text-red-800">Test nelze aplikovat – potvrzena podstatná změna dle § 222 odst. 3 ZZVZ</div>
+                    <div className="text-xs mt-1 text-red-700 opacity-90">Je-li alespoň jedna podmínka dle § 222 odst. 3 ZZVZ posouzena jako ANO, výjimka dle § 222 odst. 4 ZZVZ (de minimis) se neuplatní. Pro přípustnost změny prověřte záměnu položek (§ 222 odst. 7) nebo změnu dodavatele (§ 222 odst. 10), případně zahajte nové zadávací řízení.</div>
+                  </div>
+                </div>
+              )}
+              <div className={podstatnaPotvrzena ? 'opacity-40 pointer-events-none select-none' : ''}>
+                <div className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <ReadOnlyValue
+                      label="Původní hodnota závazku"
+                      value={predpHodnota > 0 ? formatCurrency(predpHodnota) : ''}
+                      tooltip="Hodnota se automaticky přebírá z kroku 2."
+                      emptyValue="Nejprve vyplňte krok 2"
+                    />
+                    <ReadOnlyValue
+                      label="Limit de minimis (§ 222 odst. 4)"
+                      value={deminimisEfektivniLimit !== null ? formatCurrency(Math.round(deminimisEfektivniLimit)) : ''}
+                      tooltip={`Efektivní limit = nižší z hodnot: ${procentaLimit} % původní hodnoty závazku a nadlimitního finančního limitu${nadlimitniLimit !== null ? ` (${formatCurrency(nadlimitniLimit)})` : ''}. Obě podmínky písm. a) a b) musí být splněny zároveň.`}
+                      emptyValue="Nejprve vyplňte krok 2"
+                    />
+                  </div>
 
-              {/* Automatický přehled */}
-              {formData.financniHodnota && predpHodnota > 0 && (
+                  <div className="mb-4">
+                    <ReadOnlyValue
+                      label="Hodnota aktuální změny závazku"
+                      value={formData.financniHodnota ? formatCurrency(financHodnota) : ''}
+                      tooltip="Hodnota se automaticky přebírá z kroku 3."
+                      emptyValue="Nejprve vyplňte krok 3"
+                    />
+                  </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <ReadOnlyValue
+                      label="Celková hodnota předchozích změn dle § 222 odst. 4 ZZVZ"
+                      value={formData.predchoziZmenyHodnota4 ? formatCurrency(deminimisPredchoziHodnota4) : ''}
+                      tooltip="Hodnota se automaticky přebírá z kroku 3."
+                      emptyValue="Nejprve vyplňte krok 3"
+                    />
+                    <ReadOnlyValue
+                      label="Celková hodnota předchozích změn dle § 222 odst. 5 a 6 ZZVZ"
+                      value={formData.predchoziZmenyHodnota56 ? formatCurrency(deminimisPredchoziHodnota56) : ''}
+                      tooltip="Hodnota se automaticky přebírá z kroku 3."
+                      emptyValue="Nejprve vyplňte krok 3"
+                    />
+                  </div>
+
+                  {deminimisVstupyKompletni && predpHodnota > 0 && (
                 <div className="mt-4 rounded-xl border border-gray-200 overflow-hidden">
                   <div className="bg-gray-50 px-4 py-2.5 text-xs font-semibold text-gray-600 uppercase tracking-wide border-b border-gray-200">
-                    Automatické vyhodnocení podmínek de minimis
+                    Automatické vyhodnocení finančních podmínek de minimis
                   </div>
                   <div className="divide-y divide-gray-100">
-                    {/* Hodnota změny */}
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-sm text-gray-700">Hodnota změny</span>
+                      <span className="text-sm text-gray-700">Původní hodnota závazku</span>
+                      <span className="text-sm font-bold text-gray-900">{formatCurrency(predpHodnota)}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-3">
+                      <div>
+                        <span className="text-sm text-gray-700">Efektivní limit de minimis</span>
+                        <div className="text-xs text-gray-400">Nižší z: {procentaLimit} % původní hodnoty a nadlimitního limitu ({nadlimitniLimit !== null ? formatCurrency(nadlimitniLimit) : 'nelze stanovit'})</div>
+                      </div>
+                      <span className="text-sm font-bold text-gray-900">{deminimisEfektivniLimit !== null ? formatCurrency(Math.round(deminimisEfektivniLimit)) : 'Nelze stanovit'}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-3">
+                      <span className="text-sm text-gray-700">Hodnota aktuální změny závazku</span>
                       <span className="text-sm font-bold text-gray-900">{formatCurrency(financHodnota)}</span>
                     </div>
-                    {/* Procento změny */}
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-sm text-gray-700">Procento z původní hodnoty VZ</span>
-                      <span className={`text-sm font-bold ${procenta !== null && procenta < procentaLimit ? 'text-green-600' : 'text-red-600'}`}>
-                        {procenta?.toFixed(2) ?? '—'} %
+                      <span className="text-sm text-gray-700">Celková hodnota předchozích změn dle § 222 odst. 4, 5 a 6 ZZVZ</span>
+                      <span className="text-sm font-bold text-gray-900">{formatCurrency(deminimisPredchoziSoucet ?? 0)}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-3 bg-purple-50">
+                      <span className="text-sm text-gray-700 font-medium">Součet hodnot změn pro test de minimis</span>
+                      <span className="text-sm font-bold text-purple-900">{formatCurrency(deminimisPosuzovanaCastka ?? 0)}</span>
+                    </div>
+                    <div className="flex items-center justify-between px-4 py-3">
+                      <span className="text-sm text-gray-700">Podíl součtu změn z původní hodnoty</span>
+                      <span className={`text-sm font-bold ${procentaOK === true ? 'text-green-600' : procentaOK === false ? 'text-red-600' : 'text-gray-900'}`}>
+                        {deminimisProcentaVycerpani?.toFixed(2) ?? '—'} %
                       </span>
                     </div>
-                    {/* Nadlimitní práh */}
                     <div className="flex items-center justify-between px-4 py-3">
-                      <span className="text-sm text-gray-700">Nadlimitní práh (absolut. podmínka)</span>
-                      <span className="text-sm font-bold text-gray-900">{limit !== null ? formatCurrency(limit) : 'Nelze stanovit'}</span>
+                      <span className="text-sm text-gray-700">Nadlimitní finanční limit dle druhu VZ</span>
+                      <span className="text-sm font-bold text-gray-900">{nadlimitniLimit !== null ? formatCurrency(nadlimitniLimit) : 'Nelze stanovit'}</span>
                     </div>
-                    {/* Absolutní podmínka */}
                     <div className="flex items-center justify-between px-4 py-3">
                       <div>
                         <div className="text-sm text-gray-700">Splněna podmínka absolutní hodnoty?</div>
-                        <div className="text-xs text-gray-400">Hodnota změny &lt; nadlimitní práh</div>
+                        <div className="text-xs text-gray-400">Součet hodnot změn &lt; nadlimitní finanční limit</div>
                       </div>
-                      {absolutniOK === null
+                      {!deminimisApplicable
+                        ? <StatusBadge color="gray">Nepoužije se</StatusBadge>
+                        : absolutniOK === null
                         ? <StatusBadge color="gray">Nelze posoudit</StatusBadge>
                         : absolutniOK
                         ? <StatusBadge color="green"><CheckCircle className="w-3 h-3" /> ANO</StatusBadge>
@@ -903,44 +1317,121 @@ export default function App() {
                     <div className="flex items-center justify-between px-4 py-3">
                       <div>
                         <div className="text-sm text-gray-700">Splněna podmínka procentní hodnoty?</div>
-                        <div className="text-xs text-gray-400">Hodnota &lt; {procentaLimit} % ({formData.druhVZ === 'stavebni_prace' ? 'stavební práce' : 'dodávky/služby'})</div>
+                        <div className="text-xs text-gray-400">Součet hodnot změn &lt; {procentaLimit} % původní hodnoty závazku</div>
                       </div>
-                      {procentaOK === null
+                      {!deminimisApplicable
+                        ? <StatusBadge color="gray">Nepoužije se</StatusBadge>
+                        : procentaOK === null
                         ? <StatusBadge color="gray">Nelze posoudit</StatusBadge>
                         : procentaOK
                         ? <StatusBadge color="green"><CheckCircle className="w-3 h-3" /> ANO</StatusBadge>
                         : <StatusBadge color="red"><XCircle className="w-3 h-3" /> NE</StatusBadge>}
                     </div>
                   </div>
-                  {/* Otázka na povahu VZ */}
                   <div className="px-4 py-3 bg-white border-t border-gray-100">
-                    <RadioGroup
-                      label="Mění změna celkovou povahu veřejné zakázky?"
-                      value={formData.deminimisNemeniPovahu}
-                      onChange={v => upd('deminimisNemeniPovahu', v)}
-                      tooltip="Posouzení, zda změna nemění charakter VZ je klíčové pro de minimis výjimku dle § 222 odst. 4."
-                      options={[
-                        { value: 'ano', label: 'NE – změna nemění celkovou povahu VZ', description: 'Předmět plnění zůstává v zásadě srovnatelný' },
-                        { value: 'ne', label: 'ANO – změna mění celkovou povahu VZ', description: 'Např. přechod od dodávek ke stavbě nebo zcela jiný předmět' },
-                        { value: 'nevim', label: 'NEVÍM – nelze jednoznačně posoudit' },
-                      ]}
-                    />
-                    {/* De minimis závěr */}
-                    {formData.deminimisNemeniPovahu && (
-                      <div className={`mt-3 p-3 rounded-lg border font-medium text-sm flex items-center gap-2 ${deminimisOK ? 'bg-green-50 border-green-400 text-green-800' : formData.deminimisNemeniPovahu === 'nevim' ? 'bg-orange-50 border-orange-300 text-orange-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
-                        {deminimisOK ? <><CheckCircle className="w-4 h-4" /> De minimis výjimka (§ 222 odst. 4) je SPLNĚNA – změna se nepovažuje za podstatnou.</> :
-                         formData.deminimisNemeniPovahu === 'nevim' ? <><AlertTriangle className="w-4 h-4" /> Nelze jednoznačně posoudit – nutné individuální právní posouzení.</> :
-                         <><XCircle className="w-4 h-4" /> De minimis výjimka NESPLNĚNA – pokračujte dalšími testy.</>}
+                    {deminimisApplicable ? (
+                      <>
+                        <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
+                          <div className="text-sm font-semibold text-purple-900">Posouzení, zda změna mění celkovou povahu veřejné zakázky</div>
+                          <p className="mt-1 text-xs text-purple-800">
+                            Stejně jako u kroku 5 bude v produkční verzi na tomto místě doplněn AI asistent, který z podrobného popisu situace z kroku 3 vyhodnotí,
+                            zda aktuálně řešená změna mění nebo nemění celkovou povahu veřejné zakázky.
+                          </p>
+                          <button
+                            type="button"
+                            disabled
+                            className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold opacity-60 cursor-not-allowed"
+                            title="V produkční verzi bude pod tlačítkem napojen AI asistent."
+                          >
+                            Vyhodnotit změnu celkové povahy VZ pro de minimis (AI)
+                          </button>
+                          <div className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+                            <div className="text-sm font-medium text-gray-800">Stav posouzení povahy VZ</div>
+                            <div className="mt-1 text-xs font-medium text-gray-600">{getAIPosouzeniLabel(formData.deminimisAIPosouzeniPovahy)}</div>
+                            <div className="mt-1 text-xs text-gray-500">
+                              {formData.deminimisAIOduvodneniPovahy.trim()
+                                ? formData.deminimisAIOduvodneniPovahy
+                                : 'Odůvodnění bude automaticky doplněno po napojení asistenta.'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className={`mt-3 p-3 rounded-lg border font-medium text-sm flex items-center gap-2 ${
+                          !deminimisFinancneOK
+                            ? 'bg-red-50 border-red-300 text-red-800'
+                            : formData.deminimisAIPosouzeniPovahy === 'ano'
+                              ? 'bg-green-50 border-green-400 text-green-800'
+                              : formData.deminimisAIPosouzeniPovahy === 'ne'
+                                ? 'bg-red-50 border-red-300 text-red-800'
+                                : 'bg-orange-50 border-orange-300 text-orange-800'
+                        }`}>
+                          {!deminimisFinancneOK ? (
+                            <><XCircle className="w-4 h-4" /> De minimis výjimka není z finančního hlediska dostupná. Součet aktuální a předchozích změn nesplňuje finanční limity dle § 222 odst. 4 ZZVZ.</>
+                          ) : formData.deminimisAIPosouzeniPovahy === 'ano' ? (
+                            <><CheckCircle className="w-4 h-4" /> Finanční i věcná podmínka jsou splněny. De minimis výjimka dle § 222 odst. 4 ZZVZ je použitelná.</>
+                          ) : formData.deminimisAIPosouzeniPovahy === 'ne' ? (
+                            <><XCircle className="w-4 h-4" /> Finanční podmínky sice vycházejí, ale změna mění celkovou povahu veřejné zakázky, takže de minimis nelze použít.</>
+                          ) : (
+                            <><AlertTriangle className="w-4 h-4" /> Finanční podmínky vycházejí, ale konečný závěr čeká na posouzení, zda změna nemění celkovou povahu veřejné zakázky.</>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-sm text-orange-800">
+                        {deminimisNotApplicableReason}
                       </div>
                     )}
                   </div>
                 </div>
               )}
+              </div>
+              </div>
+            </SectionCard>
 
-              {/* Předchozí změny – 30% limit */}
-              <div className="mt-4 pt-4 border-t border-gray-100">
+            {/* ══════════════════════════════════════════
+                SEKCE 6 – DODATEČNÁ PLNĚNÍ (TEST 4)
+            ══════════════════════════════════════════ */}
+            <SectionCard step={7} total={9} title="Ověření změny závazku dle § 222 odst. 5 ZZVZ - dodatečné plnění od původního dodavatele" subtitle="Asistované posouzení zákonných podmínek pro dodatečná plnění">
+              {podstatnaPotvrzena && (
+                <div className="flex gap-3 p-4 rounded-lg bg-red-50 border-l-4 border-red-500 mb-5">
+                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-semibold text-red-800">Test nelze aplikovat – potvrzena podstatná změna dle § 222 odst. 3 ZZVZ</div>
+                    <div className="text-xs mt-1 text-red-700 opacity-90">Je-li alespoň jedna podmínka dle § 222 odst. 3 ZZVZ posouzena jako ANO, výjimka dle § 222 odst. 5 ZZVZ (nezbytná dodatečná plnění) se neuplatní. Pro přípustnost změny prověřte záměnu položek (§ 222 odst. 7) nebo změnu dodavatele (§ 222 odst. 10), případně zahajte nové zadávací řízení.</div>
+                  </div>
+                </div>
+              )}
+              <div className={podstatnaPotvrzena ? 'opacity-40 pointer-events-none select-none' : ''}>
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-3">
+                  <ReadOnlyValue
+                    label="Původní hodnota závazku"
+                    value={formData.hodnotaZavazku ? formatCurrency(parseFloat(formData.hodnotaZavazku)) : ''}
+                    tooltip="Hodnota se přebírá z kroku 2."
+                    emptyValue="Nejprve vyplňte krok 2"
+                  />
+                  <ReadOnlyValue
+                    label="Finanční hodnota aktuálně posuzované změny pro účely § 222 odst. 5 a 6 ZZVZ"
+                    value={formData.financniHodnota ? formatCurrency(financHodnota) : ''}
+                    tooltip="Hodnota se přebírá z kroku 3."
+                    emptyValue="Nejprve vyplňte krok 3"
+                  />
+                  <ReadOnlyValue
+                    label="Celková hodnota předchozích změn dle § 222 odst. 4 ZZVZ"
+                    value={formData.predchoziZmenyHodnota4 ? formatCurrency(deminimisPredchoziHodnota4) : ''}
+                    tooltip="Hodnota se přebírá z kroku 3."
+                    emptyValue="Nejprve vyplňte krok 3"
+                  />
+                  <ReadOnlyValue
+                    label="Celková hodnota předchozích změn dle § 222 odst. 5 a 6 ZZVZ"
+                    value={formData.predchoziZmenyHodnota56 ? formatCurrency(deminimisPredchoziHodnota56) : ''}
+                    tooltip="Hodnota se přebírá z kroku 3."
+                    emptyValue="Nejprve vyplňte krok 3"
+                  />
+                </div>
+
                 <RadioGroup
-                  label="Byly dříve realizovány jiné změny závazku dle § 222 odst. 5 nebo 6 ZZVZ (relevantní pro 30% kumulativní limit dle § 222 odst. 9)?"
+                  label="Byly dříve realizovány jiné změny závazku dle § 222 odst. 5 nebo 6 ZZVZ?"
                   value={formData.predchoziZmeny}
                   onChange={v => upd('predchoziZmeny', v)}
                   tooltip="Pokud byly dříve realizovány změny dle § 222 odst. 5 nebo 6, jejich hodnota se sčítá s aktuální změnou (max. 30 % limitu)."
@@ -951,53 +1442,48 @@ export default function App() {
                 />
                 <InfoToggle>
                   <strong>§ 222 odst. 9 ZZVZ:</strong> Součet cenových nárůstů dle § 222 odst. 5 a 6 nesmí přesáhnout 30 % původní hodnoty závazku.
-                  Pokud byly dříve realizovány jiné změny dle těchto odstavců, jejich hodnoty se kumulují.
+                  Pokud byly dříve realizovány jiné změny dle těchto odstavců, jejich hodnoty se kumulují s právě posuzovanou změnou.
                 </InfoToggle>
 
                 {formData.predchoziZmeny === 'ano' && (
-                  <div className="mt-3">
-                    <NumberInput
-                      label="Celková hodnota předchozích změn dle § 222 odst. 5 a 6"
-                      value={formData.predchoziZmenyHodnota}
-                      onChange={v => upd('predchoziZmenyHodnota', v)}
-                      tooltip="Součet hodnot všech dříve realizovaných změn dle § 222 odst. 5 a 6 ZZVZ."
-                    />
-                    {formData.predchoziZmenyHodnota && formData.financniHodnota && predpHodnota > 0 && (
-                      <div className={`mt-3 p-4 rounded-xl border-2 ${limit30Prekrocen ? 'bg-red-50 border-red-400' : 'bg-green-50 border-green-400'}`}>
-                        <div className="text-xs font-semibold uppercase tracking-wide mb-2 text-gray-600">Kontrola 30% limitu – § 222 odst. 9 ZZVZ</div>
-                        <div className="grid grid-cols-3 gap-3 text-sm">
-                          <div><div className="text-xs text-gray-500">Předchozí změny</div><div className="font-bold">{formatCurrency(predchoziHodnota)}</div></div>
-                          <div><div className="text-xs text-gray-500">Aktuální změna</div><div className="font-bold">{formatCurrency(financHodnota)}</div></div>
-                          <div><div className="text-xs text-gray-500">Celkem kumulativně</div><div className="font-bold">{formatCurrency(kumulativni)}</div></div>
-                        </div>
-                        <div className="mt-3 pt-2 border-t border-gray-200 flex items-center justify-between">
-                          <span className="text-sm font-medium text-gray-700">Podíl z původní hodnoty (limit 30 %)</span>
-                          <span className={`text-xl font-bold ${limit30Prekrocen ? 'text-red-600' : 'text-green-600'}`}>{kumulativniProcenta?.toFixed(2)} %</span>
-                        </div>
-                        <div className={`mt-2 text-sm font-bold ${limit30Prekrocen ? 'text-red-700' : 'text-green-700'}`}>
-                          {limit30Prekrocen
-                            ? `⚠️ LIMIT 30 % PŘEKROČEN o ${(kumulativniProcenta! - 30).toFixed(2)} %! Výjimky dle § 222 odst. 5 a 6 nelze použít.`
-                            : `✓ Limit 30 % dodržen. Zbývá ${(30 - kumulativniProcenta!).toFixed(2)} %.`}
-                        </div>
-                      </div>
-                    )}
+                  <NumberInput
+                    label="Celková hodnota předchozích změn dle § 222 odst. 5 a 6"
+                    value={formData.predchoziZmenyHodnota}
+                    onChange={v => upd('predchoziZmenyHodnota', v)}
+                    tooltip="Součet hodnot všech dříve realizovaných změn dle § 222 odst. 5 a 6 ZZVZ."
+                  />
+                )}
+
+                {formData.financniHodnota && formData.predchoziZmeny && predpHodnota > 0 && (
+                  <div className={`p-4 rounded-xl border-2 ${limit30Prekrocen ? 'bg-red-50 border-red-400' : 'bg-green-50 border-green-400'}`}>
+                    <div className="text-xs font-semibold uppercase tracking-wide mb-2 text-gray-600">Kontrola 30% limitu – § 222 odst. 9 ZZVZ</div>
+                    <div className="grid grid-cols-3 gap-3 text-sm">
+                      <div><div className="text-xs text-gray-500">Předchozí změny</div><div className="font-bold">{formatCurrency(predchoziHodnota)}</div></div>
+                      <div><div className="text-xs text-gray-500">Aktuální změna</div><div className="font-bold">{formatCurrency(financHodnota)}</div></div>
+                      <div><div className="text-xs text-gray-500">Celkem kumulativně</div><div className="font-bold">{formatCurrency(kumulativni)}</div></div>
+                    </div>
+                    <div className="mt-3 pt-2 border-t border-gray-200 flex items-center justify-between">
+                      <span className="text-sm font-medium text-gray-700">Podíl z původní hodnoty (limit 30 %)</span>
+                      <span className={`text-xl font-bold ${limit30Prekrocen ? 'text-red-600' : 'text-green-600'}`}>{kumulativniProcenta?.toFixed(2)} %</span>
+                    </div>
+                    <div className={`mt-2 text-sm font-bold ${limit30Prekrocen ? 'text-red-700' : 'text-green-700'}`}>
+                      {limit30Prekrocen
+                        ? `⚠️ LIMIT 30 % PŘEKROČEN o ${(kumulativniProcenta! - 30).toFixed(2)} %! Výjimky dle § 222 odst. 5 a 6 nelze použít.`
+                        : `✓ Limit 30 % dodržen. Zbývá ${(30 - kumulativniProcenta!).toFixed(2)} %.`}
+                    </div>
                   </div>
                 )}
               </div>
-            </SectionCard>
 
-            {/* ══════════════════════════════════════════
-                SEKCE 6 – DODATEČNÁ PLNĚNÍ (TEST 4)
-            ══════════════════════════════════════════ */}
-            <SectionCard step={5} total={9} title="Test 4: Dodatečné stavební práce / služby / dodávky" subtitle="§ 222 odst. 5 ZZVZ – nezbytná dodatečná plnění od původního dodavatele">
+              <div className="pt-4 border-t border-gray-100 mt-4">
               <RadioGroup
-                label="Jde o dodatečné stavební práce, služby nebo dodávky od původního dodavatele, které nebyly zahrnuty v původním závazku?"
+                label="Jsou nezbytné dodatečné stavební práce, služby nebo dodávky od dodavatele původní veřejné zakázky, které nebyly zahrnuty v původním závazku ze smlouvy na veřejnou zakázku?"
                 value={formData.dodatecnePrace}
                 onChange={v => upd('dodatecnePrace', v)}
-                tooltip="Výjimka § 222 odst. 5 umožňuje dodatečná plnění od původního dodavatele při splnění všech 3 podmínek."
+                tooltip="První podmínka § 222 odst. 5 ZZVZ: musí jít o nezbytná dodatečná plnění od původního dodavatele, která nebyla v původním závazku."
                 options={[
-                  { value: 'ano', label: 'ANO – jde o dodatečná plnění od původního dodavatele' },
-                  { value: 'ne', label: 'NE – nejedná se o tento typ změny' },
+                  { value: 'ano', label: 'ANO' },
+                  { value: 'ne', label: 'NE' },
                 ]}
               />
 
@@ -1008,32 +1494,41 @@ export default function App() {
                       ⚠️ Pozor: 30% kumulativní limit je překročen! Výjimku dle § 222 odst. 5 nelze použít.
                     </div>
                   )}
-                  <RadioGroup
-                    label="① Jsou tato plnění nezbytná pro řádné provedení původní VZ?"
-                    value={formData.dodatecnePraceNezbytne}
-                    onChange={v => upd('dodatecnePraceNezbytne', v)}
-                    tooltip="Dodatečná plnění musí být nezbytná – nikoliv pouze žádoucí nebo ekonomicky výhodná."
-                    options={[{ value: 'ano', label: 'ANO' }, { value: 'ne', label: 'NE' }]}
-                  />
-                  <RadioGroup
-                    label="② Je změna dodavatele nemožná z ekonomických nebo technických důvodů (slučitelnost, interoperabilita se stávajícím vybavením z původního ZŘ)?"
-                    value={formData.dodatecnePraceNemoznaZmena}
-                    onChange={v => upd('dodatecnePraceNemoznaZmena', v)}
-                    tooltip="Dodatečné plnění musí být technicky nebo ekonomicky neoddělitelné od původního plnění."
-                    options={[{ value: 'ano', label: 'ANO' }, { value: 'ne', label: 'NE' }]}
-                  />
-                  <RadioGroup
-                    label="③ Způsobila by změna dodavatele zadavateli značné obtíže nebo výrazné zvýšení nákladů?"
-                    value={formData.dodatecnePraceZnacneObtize}
-                    onChange={v => upd('dodatecnePraceZnacneObtize', v)}
-                    tooltip="Posouzení, zda by změna dodavatele způsobila nepřiměřené komplikace nebo náklady."
-                    options={[{ value: 'ano', label: 'ANO' }, { value: 'ne', label: 'NE' }]}
-                  />
+                  <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
+                    <div className="text-sm font-semibold text-purple-900">Asistované posouzení podmínek § 222 odst. 5 ZZVZ</div>
+                    <p className="mt-1 text-xs text-purple-800">
+                      V produkční verzi bude na tomto místě napojen AI asistent, který z podrobného popisu situace z kroku 3 vyhodnotí,
+                      zda: (1) změna dodavatele není možná z ekonomických nebo technických důvodů (zejm. slučitelnost a interoperabilita)
+                      a současně (2) by změna dodavatele způsobila zadavateli značné obtíže nebo výrazné zvýšení nákladů.
+                    </p>
+                    <button
+                      type="button"
+                      disabled
+                      className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-purple-700 text-white text-sm font-semibold opacity-60 cursor-not-allowed"
+                      title="V produkční verzi bude pod tlačítkem napojen AI asistent."
+                    >
+                      Vyhodnotit podmínky § 222 odst. 5 z popisu situace (AI)
+                    </button>
 
-                  {formData.dodatecnePraceNezbytne && formData.dodatecnePraceNemoznaZmena && formData.dodatecnePraceZnacneObtize && (
+                    <div className="mt-3 space-y-2">
+                      <div className={`rounded-lg border p-3 ${formData.dodatecneAIPosouzeniNemoznaZmena === 'ano' ? 'border-green-300 bg-green-50 text-green-800' : formData.dodatecneAIPosouzeniNemoznaZmena === 'ne' ? 'border-red-300 bg-red-50 text-red-800' : 'border-gray-200 bg-white text-gray-700'}`}>
+                        <div className="text-sm font-semibold">1) Změna v osobě dodavatele není možná z ekonomických nebo technických důvodů (slučitelnost/interoperabilita).</div>
+                        <div className="mt-1 text-xs font-medium">{getAIPosouzeniLabel(formData.dodatecneAIPosouzeniNemoznaZmena)}</div>
+                        <div className="mt-1 text-xs opacity-90">{formData.dodatecneAIOduvodneniNemoznaZmena.trim() || 'Odůvodnění bude automaticky doplněno po napojení asistenta.'}</div>
+                      </div>
+
+                      <div className={`rounded-lg border p-3 ${formData.dodatecneAIPosouzeniZnacneObtize === 'ano' ? 'border-green-300 bg-green-50 text-green-800' : formData.dodatecneAIPosouzeniZnacneObtize === 'ne' ? 'border-red-300 bg-red-50 text-red-800' : 'border-gray-200 bg-white text-gray-700'}`}>
+                        <div className="text-sm font-semibold">2) Změna v osobě dodavatele by způsobila zadavateli značné obtíže nebo výrazné zvýšení nákladů.</div>
+                        <div className="mt-1 text-xs font-medium">{getAIPosouzeniLabel(formData.dodatecneAIPosouzeniZnacneObtize)}</div>
+                        <div className="mt-1 text-xs opacity-90">{formData.dodatecneAIOduvodneniZnacneObtize.trim() || 'Odůvodnění bude automaticky doplněno po napojení asistenta.'}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {formData.dodatecneAIVyhodnoceno ? (
                     dodatecneOK ? (
                       <IntermediateResult color="green" title="✓ Mezizávěr: Podmínky § 222 odst. 5 ZZVZ jsou splněny.">
-                        Změna může být přípustná jako nezbytné dodatečné plnění. ⚠️ Dle § 222 odst. 8 ZZVZ je zadavatel povinen do 30 dnů odeslat oznámení o změně závazku k uveřejnění dle § 212 ZZVZ.
+                        Změna může být přípustná jako nezbytné dodatečné plnění od původního dodavatele. ⚠️ Dle § 222 odst. 8 ZZVZ je zadavatel povinen do 30 dnů odeslat oznámení o změně závazku k uveřejnění dle § 212 ZZVZ.
                       </IntermediateResult>
                     ) : limit30Prekrocen ? (
                       <IntermediateResult color="red" title="✗ Mezizávěr: Výjimku dle § 222 odst. 5 nelze použít – 30% limit je překročen.">
@@ -1041,21 +1536,39 @@ export default function App() {
                       </IntermediateResult>
                     ) : (
                       <IntermediateResult color="red" title="✗ Mezizávěr: Podmínky § 222 odst. 5 ZZVZ nejsou splněny.">
-                        Některá ze tří podmínek (nezbytnost, nemožnost změny dodavatele, značné obtíže) není naplněna.
+                        Není současně splněna podmínka nemožnosti změny dodavatele z ekonomických/technických důvodů a podmínka značných obtíží nebo výrazného zvýšení nákladů.
                       </IntermediateResult>
                     )
+                  ) : (
+                    <IntermediateResult color="blue" title="Vyhodnocení podmínek dle § 222 odst. 5 čeká na spuštění asistenta.">
+                      Sekce je připravena na produkční napojení. Po vyhodnocení budou automaticky doplněny závěry k oběma podmínkám včetně odůvodnění.
+                    </IntermediateResult>
                   )}
                 </div>
               )}
               {formData.dodatecnePrace === 'ne' && (
-                <IntermediateResult color="gray" title="Test 4 není aplikovatelný. Pokračujte testem 5." />
+                <IntermediateResult color="red" title="✗ Mezizávěr: Změna není přípustná dle § 222 odst. 5 ZZVZ.">
+                  Není splněna základní podmínka § 222 odst. 5 ZZVZ, protože se nejedná o nezbytné dodatečné plnění od původního dodavatele, které nebylo zahrnuto v původním závazku.
+                </IntermediateResult>
               )}
+              </div>
+              </div>
             </SectionCard>
 
             {/* ══════════════════════════════════════════
                 SEKCE 7 – NEPŘEDVÍDATELNÉ OKOLNOSTI (TEST 5)
             ══════════════════════════════════════════ */}
-            <SectionCard step={6} total={9} title="Test 5: Nepředvídatelné okolnosti" subtitle="§ 222 odst. 6 ZZVZ">
+            <SectionCard step={8} total={9} title="Test 5: Nepředvídatelné okolnosti" subtitle="§ 222 odst. 6 ZZVZ">
+              {podstatnaPotvrzena && (
+                <div className="flex gap-3 p-4 rounded-lg bg-red-50 border-l-4 border-red-500 mb-5">
+                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-semibold text-red-800">Test nelze aplikovat – potvrzena podstatná změna dle § 222 odst. 3 ZZVZ</div>
+                    <div className="text-xs mt-1 text-red-700 opacity-90">Je-li alespoň jedna podmínka dle § 222 odst. 3 ZZVZ posouzena jako ANO, výjimka dle § 222 odst. 5 ZZVZ (nepředvídatelné okolnosti) se neuplatní. Pro přípustnost změny prověřte záměnu položek (§ 222 odst. 7) nebo změnu dodavatele (§ 222 odst. 10), případně zahajte nové zadávací řízení.</div>
+                  </div>
+                </div>
+              )}
+              <div className={podstatnaPotvrzena ? 'opacity-40 pointer-events-none select-none' : ''}>
               <RadioGroup
                 label="① Vznikla potřeba změny v důsledku okolností, které zadavatel jednající s náležitou péčí nemohl předvídat?"
                 value={formData.nepredvidatelneOkolnosti}
@@ -1113,12 +1626,13 @@ export default function App() {
               {formData.nepredvidatelneOkolnosti === 'ne' && (
                 <IntermediateResult color="gray" title="Test 5 není aplikovatelný. Pokračujte dalšími testy." />
               )}
+              </div>
             </SectionCard>
 
             {/* ══════════════════════════════════════════
                 SEKCE 8 – ZÁMĚNA POLOŽEK + ZMĚNA DODAVATELE
             ══════════════════════════════════════════ */}
-            <SectionCard step={7} total={9} title="Ostatní testy: Záměna položek a změna dodavatele" subtitle="§ 222 odst. 7 a 10 ZZVZ">
+            <SectionCard step={9} total={9} title="Ostatní testy: Záměna položek a změna dodavatele" subtitle="§ 222 odst. 7 a 10 ZZVZ">
 
               {/* Test 6 – Záměna položek (jen stavební práce) */}
               {formData.druhVZ === 'stavebni_prace' && (
@@ -1225,49 +1739,6 @@ export default function App() {
         )}
 
         {/* ══════════════════════════════════════════
-            SEKCE 9 – SLOVNÍ POPIS + PŘÍLOHY
-        ══════════════════════════════════════════ */}
-        <SectionCard step={8} total={9} title="Popis situace a přílohy" subtitle="Doplňující informace pro stanovisko">
-          <TextareaInput
-            label="Popište celou situaci vlastními slovy. Uveďte všechny podstatné skutkové a právní okolnosti, dosavadní kroky, interní úvahy a argumenty."
-            value={formData.slovniPopis}
-            onChange={v => upd('slovniPopis', v)}
-            maxLength={5000}
-            rows={7}
-            placeholder="Popis situace, relevantní okolnosti, dosavadní kroky zadavatele..."
-            tooltip="Podrobný popis pomůže k přesnějšímu vyhodnocení situace a tvorbě právního stanoviska."
-          />
-
-          {/* Přílohy */}
-          <div className="mt-4">
-            <div className="flex items-start gap-2 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-xs text-yellow-800 mb-3">
-              <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-yellow-600" />
-              <div>
-                <strong>Upozornění k přílohám:</strong> Nahrávejte pouze <strong>anonymizované dokumenty</strong> (smlouvy, ZD, dodatky, korespondence). Odstraňte osobní údaje, IČO a citlivé obchodní informace. <strong>Za obsah příloh odpovídá uživatel.</strong> Podporované formáty: PDF, DOCX, DOC, TXT (max. 10 MB).
-              </div>
-            </div>
-            <div className="relative">
-              <input type="file" id="file-upload" multiple accept=".pdf,.doc,.docx,.txt" onChange={handleFile} className="hidden" />
-              <label htmlFor="file-upload" className="flex items-center justify-center gap-2 w-full py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition-colors text-sm text-gray-600">
-                <Upload className="w-4 h-4" /> Nahrát přílohy (nepovinné)
-              </label>
-            </div>
-            {uploadedFiles.length > 0 && (
-              <div className="mt-2 space-y-1.5">
-                {uploadedFiles.map((f, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2 bg-gray-50 border border-gray-200 rounded-lg">
-                    <FileText className="w-4 h-4 text-purple-500 flex-shrink-0" />
-                    <span className="flex-1 text-xs text-gray-700 truncate">{f.name}</span>
-                    <span className="text-xs text-gray-400">{fmtSize(f.size)}</span>
-                    <button onClick={() => removeFile(i)} className="p-0.5 text-red-500 hover:bg-red-50 rounded"><X className="w-4 h-4" /></button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </SectionCard>
-
-        {/* ══════════════════════════════════════════
             TLAČÍTKO ZÍSKAT STANOVISKO
         ══════════════════════════════════════════ */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 mb-6">
@@ -1339,10 +1810,19 @@ export default function App() {
                         ['Druh veřejné zakázky', getLabel(DRUH_OPTIONS, formData.druhVZ)],
                         ['Předpokládaná hodnota VZ', predpHodnota > 0 ? formatCurrency(predpHodnota) : '-'],
                         ...(limit !== null ? [['Nepřekročitelný limit (§ 222/1)', formatCurrency(limit)]] : []),
-                        ['Hodnota změny závazku', financHodnota > 0 ? formatCurrency(financHodnota) : '-'],
-                        ...(procenta !== null ? [['Procentuální výše změny', `${procenta.toFixed(2)} % (limit ${procentaLimit} %)`]] : []),
-                        ...(limit !== null && financHodnota > 0 ? [['Podmínka absolutní hodnoty (de minimis)', absolutniOK === true ? '✓ Splněna' : absolutniOK === false ? '✗ Nesplněna' : 'Nelze posoudit']] : []),
-                        ...(procenta !== null ? [['Podmínka procentní hodnoty (de minimis)', procentaOK === true ? `✓ Splněna (${procenta.toFixed(2)} % < ${procentaLimit} %)` : `✗ Nesplněna (${procenta.toFixed(2)} % ≥ ${procentaLimit} %)`]] : []),
+                        ['Původní hodnota závazku', predpHodnota > 0 ? formatCurrency(predpHodnota) : '-'],
+                        ...(deminimisEfektivniLimit !== null ? [[`Limit de minimis (§ 222 odst. 4, nižší z: ${procentaLimit} % / nadl. limit)`, formatCurrency(Math.round(deminimisEfektivniLimit))]] : []),
+                        ['Hodnota aktuální změny pro de minimis', formData.financniHodnota ? formatCurrency(financHodnota) : '-'],
+                        ['Předchozí změny dle § 222 odst. 4 ZZVZ', formData.predchoziZmenyHodnota4 ? formatCurrency(deminimisPredchoziHodnota4) : '-'],
+                        ['Předchozí změny dle § 222 odst. 5 a 6 ZZVZ', formData.predchoziZmenyHodnota56 ? formatCurrency(deminimisPredchoziHodnota56) : '-'],
+                        ['Součet předchozích změn (§ 222 odst. 4 + 5 + 6)', deminimisPredchoziSoucet !== null ? formatCurrency(deminimisPredchoziSoucet) : '-'],
+                        ['Součet hodnot změn pro de minimis test', deminimisPosuzovanaCastka !== null ? formatCurrency(deminimisPosuzovanaCastka) : '-'],
+                        ...(deminimisProcentaVycerpani !== null ? [['Podíl součtu změn z původní hodnoty', `${deminimisProcentaVycerpani.toFixed(2)} % (limit ${procentaLimit} %)`]] : []),
+                        ...(nadlimitniLimit !== null ? [['Nadlimitní finanční limit pro de minimis', formatCurrency(nadlimitniLimit)]] : []),
+                        ...(deminimisApplicable && deminimisPosuzovanaCastka !== null ? [['Podmínka absolutní hodnoty (de minimis)', absolutniOK === true ? '✓ Splněna' : absolutniOK === false ? '✗ Nesplněna' : 'Nelze posoudit']] : []),
+                        ...(deminimisApplicable && deminimisProcentaVycerpani !== null ? [['Podmínka procentní hodnoty (de minimis)', procentaOK === true ? `✓ Splněna (${deminimisProcentaVycerpani.toFixed(2)} % < ${procentaLimit} %)` : `✗ Nesplněna (${deminimisProcentaVycerpani.toFixed(2)} % ≥ ${procentaLimit} %)`]] : []),
+                        ['Hodnota aktuálně posuzované změny pro § 222 odst. 5/6', financHodnota > 0 ? formatCurrency(financHodnota) : '-'],
+                        ...(procentaAktualniZmeny !== null ? [['Procentuální výše aktuální změny', `${procentaAktualniZmeny.toFixed(2)} %`]] : []),
                         ...(formData.predchoziZmeny === 'ano' && predchoziHodnota > 0 ? [
                           ['Předchozí změny dle § 222 odst. 5/6', formatCurrency(predchoziHodnota)],
                           ['Kumulativní hodnota změn', formatCurrency(kumulativni)],
@@ -1374,18 +1854,62 @@ export default function App() {
                     },
                     {
                       par: '§ 222 odst. 3', title: 'Podstatná změna',
-                      result: isPodstatna ? 'no' : isNepodstatna ? 'yes' : 'na',
-                      text: isPodstatna ? `Naplněna kritéria: ${[formData.podstatnaZmenaA && 'písm. a)', formData.podstatnaZmenaB && 'písm. b)', formData.podstatnaZmenaC && 'písm. c)'].filter(Boolean).join(', ')}.` : isNepodstatna ? 'Žádné kritérium podstatné změny není naplněno.' : 'Nebylo posouzeno.',
+                      result: !formData.podstatnaAIVyhodnoceno ? 'na' : isPodstatna ? 'no' : isNepodstatna ? 'yes' : 'partial',
+                      text: !formData.podstatnaAIVyhodnoceno
+                        ? 'Čeká na asistované vyhodnocení podrobného popisu situace z kroku 3.'
+                        : isPodstatna
+                        ? `Naplněna kritéria: ${[
+                            formData.podstatnaAIPosouzeniA === 'ano' && 'písm. a)',
+                            formData.podstatnaAIPosouzeniB === 'ano' && 'písm. b)',
+                            formData.podstatnaAIPosouzeniC === 'ano' && 'písm. c)',
+                          ].filter(Boolean).join(', ')}.`
+                        : isNepodstatna
+                        ? 'Žádné kritérium podstatné změny není naplněno.'
+                        : 'Vyhodnocení je neúplné, doplňte podklady nebo proveďte nové posouzení.',
                     },
                     {
                       par: '§ 222 odst. 4', title: 'De minimis výjimka',
-                      result: deminimisOK ? 'yes' : formData.deminimisNemeniPovahu === 'nevim' ? 'partial' : formData.deminimisNemeniPovahu ? 'no' : 'na',
-                      text: deminimisOK ? `Všechny podmínky splněny (< ${procentaLimit} % a < nadlimitní práh, nemění povahu VZ).` : formData.deminimisNemeniPovahu === 'nevim' ? 'Nelze posoudit – nejasná povaha VZ.' : formData.deminimisNemeniPovahu ? 'Podmínky de minimis výjimky nejsou splněny.' : 'Nebylo posouzeno.',
+                      result: !deminimisApplicable
+                        ? 'na'
+                        : deminimisOK
+                          ? 'yes'
+                          : !deminimisVstupyKompletni
+                            ? 'na'
+                            : !deminimisFinancneOK || formData.deminimisAIPosouzeniPovahy === 'ne'
+                              ? 'no'
+                              : 'partial',
+                      text: !deminimisApplicable
+                        ? (deminimisNotApplicableReason || 'Test se v tomto režimu nepoužije.')
+                        : deminimisOK
+                          ? `Všechny podmínky splněny: součet aktuální a předchozích změn je pod ${procentaLimit} % původní hodnoty i pod nadlimitním prahem a změna nemění celkovou povahu VZ.`
+                          : !deminimisVstupyKompletni
+                            ? 'Nebylo dokončeno finanční vyhodnocení de minimis.'
+                            : !deminimisFinancneOK
+                              ? 'Finanční podmínky de minimis nejsou splněny.'
+                              : formData.deminimisAIPosouzeniPovahy === 'ne'
+                                ? 'Změna mění celkovou povahu veřejné zakázky, proto de minimis nelze použít.'
+                                : 'Finanční podmínky vycházejí, ale čeká se na AI posouzení, zda změna nemění celkovou povahu VZ.',
                     },
                     {
                       par: '§ 222 odst. 5', title: 'Dodatečná plnění',
-                      result: formData.dodatecnePrace === 'ne' ? 'na' : dodatecneOK ? 'yes' : limit30Prekrocen ? 'no' : formData.dodatecnePrace === 'ano' ? 'partial' : 'na',
-                      text: formData.dodatecnePrace === 'ne' ? 'Neaplikovatelné.' : dodatecneOK ? 'Podmínky splněny – nezbytné, nemožná změna dodavatele, v rámci 30% limitu.' : limit30Prekrocen ? '30% kumulativní limit překročen – výjimku nelze použít.' : 'Podmínky nesplněny nebo neúplně posouzeny.',
+                      result: formData.dodatecnePrace === 'ne'
+                        ? 'no'
+                        : formData.dodatecnePrace === 'ano' && !formData.dodatecneAIVyhodnoceno
+                          ? 'partial'
+                          : dodatecneOK
+                            ? 'yes'
+                            : limit30Prekrocen || formData.dodatecnePrace === 'ano'
+                              ? 'no'
+                              : 'na',
+                      text: formData.dodatecnePrace === 'ne'
+                        ? 'Nesplněna základní podmínka § 222 odst. 5 – nejde o nezbytné dodatečné plnění od původního dodavatele.'
+                        : formData.dodatecnePrace === 'ano' && !formData.dodatecneAIVyhodnoceno
+                          ? 'Čeká na AI posouzení dvou podmínek (nemožnost změny dodavatele a značné obtíže/zvýšení nákladů) z popisu situace v kroku 3.'
+                          : dodatecneOK
+                            ? 'Podmínky splněny – nezbytné dodatečné plnění, obě podmínky AI posouzeny ANO a 30% limit nepřekročen.'
+                            : limit30Prekrocen
+                              ? '30% kumulativní limit překročen – výjimku nelze použít.'
+                              : 'Podmínky § 222 odst. 5 nejsou splněny.',
                     },
                     {
                       par: '§ 222 odst. 6', title: 'Nepředvídatelné okolnosti',
@@ -1452,10 +1976,10 @@ export default function App() {
                       {verdict.needsOznameni ? '⚠️ ANO – do 30 dnů dle § 212 ZZVZ' : 'Nepovinné pro tento typ změny'}</span>
                     </div>
                   </div>
-                  {formData.slovniPopis && (
-                    <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Popis situace zadaný uživatelem</div>
-                      <p className="text-sm text-gray-700 whitespace-pre-wrap">{formData.slovniPopis}</p>
+                  {formData.resenaSituace && (
+                    <div className="p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                      <div className="text-xs font-semibold text-purple-700 uppercase tracking-wide mb-1">Detailní popis řešené situace (krok 3)</div>
+                      <p className="text-sm text-purple-900 whitespace-pre-wrap">{formData.resenaSituace}</p>
                     </div>
                   )}
                 </div>
@@ -1513,7 +2037,7 @@ export default function App() {
               {/* ── F. Upozornění ── */}
               <section>
                 <div className="p-4 bg-gray-100 border border-gray-300 rounded-lg text-xs text-gray-600 leading-relaxed">
-                  <strong className="text-gray-800">F. Upozornění – informativní charakter výstupu:</strong> Tento výstup má informativní charakter, představuje orientační právní posouzení a <strong>nenahrazuje individuální právní poradenství</strong> založené na úplné znalosti skutkového stavu a dokumentace. Autoři kalkulačky nenesou odpovědnost za jakékoliv škody vzniklé v důsledku použití nebo spoléhání se na informace poskytnut�� touto kalkulačkou. Citované právní předpisy: zákon č. 134/2016 Sb. (ZZVZ), nařízení vlády č. 405/2023 Sb., evropská nařízení 2025/2150–2152 (prahy od 1. 1. 2026).
+                  <strong className="text-gray-800">F. Upozornění – informativní charakter výstupu:</strong> Tento výstup má informativní charakter, představuje orientační právní posouzení a <strong>nenahrazuje individuální právní poradenství</strong> založené na úplné znalosti skutkového stavu a dokumentace. Autoři kalkulačky nenesou odpovědnost za jakékoliv škody vzniklé v důsledku použití nebo spoléhání se na informace poskytnut�� touto kalkulačkou. Citované právní předpisy: zákon č. 134/2016 Sb. (ZZVZ), nařízení vlády č. 405/2023 Sb., evropská nařízení 2025/2150–2152 (finanční limity pro nadlimitní režim od 1. 1. 2026).
                 </div>
               </section>
 
