@@ -1,0 +1,332 @@
+Vytvoř profesionální webovou právní kalkulačku v češtině pro posouzení změny závazku ze smlouvy na veřejnou zakázku podle § 222 zákona č. 134/2016 Sb., o zadávání veřejných zakázek (ZZVZ).
+
+Kalkulačka nesmí být jen obyčejný formulář. Musí fungovat jako interaktivní rozhodovací strom / expertní systém. Uživatel odpovídá na otázky a aplikace podle odpovědí dynamicky:
+- zobrazuje nebo skrývá další relevantní otázky,
+- automaticky počítá limity a procenta,
+- průběžně vyhodnocuje právní význam odpovědí,
+- a na konci vytvoří komplexní právní stanovisko.
+
+Cílem je elegantní jednostránková HTML aplikace (single-file), která obsahuje vše v jednom souboru:
+- HTML
+- CSS
+- JavaScript
+Bez frameworků a bez externích API. Použij pouze vanilla JavaScript.
+
+Aplikace má mít moderní, minimalistický a profesionální vzhled:
+- bílé pozadí,
+- jemné šedé karty,
+- tmavě modré akcenty,
+- kvalitní typografii,
+- přehledné mezery,
+- responzivní zobrazení,
+- vhodné i pro právníky a veřejnou správu.
+
+-----------------------------------
+1. HLAVNÍ PRINCIP FUNGOVÁNÍ
+-----------------------------------
+
+Aplikace musí fungovat jako rozhodovací logika podle § 222 ZZVZ:
+
+KROK A – Základní identifikace
+1. Typ zadavatele
+2. Druh veřejné zakázky
+3. Režim veřejné zakázky
+4. Předpokládaná hodnota veřejné zakázky v Kč bez DPH
+
+KROK B – Automatické dopočty
+5. Automaticky stanov:
+- relevantní nadlimitní limit dle typu zadavatele a druhu VZ,
+- limit veřejné zakázky malého rozsahu dle § 27 ZZVZ,
+- limit koncese malého rozsahu dle § 178 ZZVZ,
+- nepřekročitelný limit celkové hodnoty závazku po změně dle § 222 odst. 1 ZZVZ, pokud je to relevantní.
+
+KROK C – Rozhodovací testy
+Poté aplikace musí postupně testovat tyto možné právní cesty:
+1. Vyhrazená změna dle § 222 odst. 2 ve spojení s § 100 odst. 1 ZZVZ
+2. Podstatná změna dle § 222 odst. 3 ZZVZ
+3. Nepodstatná změna dle § 222 odst. 4 ZZVZ (de minimis)
+4. Dodatečné stavební práce/služby/dodávky dle § 222 odst. 5 ZZVZ
+5. Nepředvídatelné okolnosti dle § 222 odst. 6 ZZVZ
+6. Záměna položek soupisu stavebních prací dle § 222 odst. 7 ZZVZ
+7. Povinnost uveřejnění dle § 222 odst. 8 ZZVZ
+8. Výpočet cenového nárůstu dle § 222 odst. 9 ZZVZ
+9. Nahrazení dodavatele dle § 222 odst. 10 ZZVZ
+
+KROK D – Výstup
+Na konci aplikace vygeneruj právní stanovisko s jasným závěrem:
+- jde / nejde o podstatnou změnu,
+- je / není změna přípustná bez nového zadávacího řízení,
+- podle kterého odstavce,
+- zda je potřeba dodatek,
+- zda je třeba uveřejnit oznámení,
+- jaká jsou hlavní rizika,
+- jaké další kroky doporučit.
+
+-----------------------------------
+2. VSTUPNÍ POLE A LOGIKA
+-----------------------------------
+
+A. TYP ZADAVATELE (select)
+Možnosti:
+1. Veřejný zadavatel – Česká republika (§ 4 odst. 1 písm. a) ZZVZ)
+2. Veřejný zadavatel – Česká národní banka (§ 4 odst. 1 písm. b) ZZVZ)
+3. Veřejný zadavatel – státní příspěvková organizace (§ 4 odst. 1 písm. c) ZZVZ)
+4. Veřejný zadavatel – územní samosprávný celek nebo jeho příspěvková organizace (§ 4 odst. 1 písm. d) ZZVZ)
+5. Veřejný zadavatel – jiná právnická osoba dle § 4 odst. 1 písm. e) ZZVZ
+6. Dotovaný zadavatel (§ 4 odst. 2 ZZVZ)
+7. Sektorový zadavatel (§ 4 odst. 3 ZZVZ)
+8. Dobrovolný zadavatel (§ 4 odst. 4 ZZVZ)
+9. Jiná osoba (§ 4 odst. 5 ZZVZ)
+
+U položek zobraz tooltip nebo info-box s právním vysvětlením.
+
+B. DRUH VEŘEJNÉ ZAKÁZKY (select)
+- Dodávky
+- Služby
+- Stavební práce
+
+C. REŽIM VEŘEJNÉ ZAKÁZKY (select)
+- Nadlimitní režim
+- Podlimitní režim
+- Veřejná zakázka malého rozsahu
+- Koncese malého rozsahu
+- Výjimka dle § 29 ZZVZ
+- Výjimka dle § 30 ZZVZ
+
+D. PŘEDPOKLÁDANÁ HODNOTA VEŘEJNÉ ZAKÁZKY V KČ BEZ DPH
+- numerické pole
+- automatické formátování tisíců
+- validace
+
+E. NEPŘEKROČITELNÝ LIMIT CELKOVÉ HODNOTY ZÁVAZKU
+Toto pole nevyplňuje uživatel, ale dopočítá systém:
+- pro podlimitní režim použij aktuální nadlimitní limit dle typu zadavatele a druhu VZ,
+- pro VZMR použij limit dle § 27 ZZVZ,
+- pro koncesi malého rozsahu použij limit dle § 178 ZZVZ,
+- v ostatních případech vysvětli, že se tento test neuplatní standardním způsobem.
+
+Použij tyto limity:
+- od 3. 4. 2025: VZMR dodávky/služby 3 000 000 Kč, stavební práce 9 000 000 Kč,
+- koncese malého rozsahu 6 000 000 Kč,
+- od 1. 1. 2026 nadlimitní prahy:
+  - stát / ČNB / státní PO: dodávky a služby 3 491 000 Kč,
+  - územní samospráva a obdobní zadavatelé: dodávky a služby 5 386 000 Kč,
+  - sektorový zadavatel: dodávky a služby 10 773 000 Kč,
+  - stavební práce: 134 764 000 Kč.
+
+-----------------------------------
+3. TEST 1 – VYHRAZENÁ ZMĚNA
+-----------------------------------
+
+Polož otázku:
+„Je nastalá situace řešitelná prostřednictvím vyhrazené změny dle § 100 odst. 1 ZZVZ, která byla uvedena v zadávací dokumentaci či smlouvě?“
+
+Volby:
+- ANO
+- NE
+
+Zobraz info-box:
+„Zadavatel si může změnu vyhradit, pokud jsou podmínky a obsah změny jednoznačně vymezeny a změna nemění celkovou povahu veřejné zakázky.“
+
+Pokud ANO:
+- zobraz textové pole pro popis znění výhrady,
+- zobraz otázku, zda výhrada podle uživatele dostatečně přesně pokrývá řešenou situaci,
+- zobraz otázku, zda změna nemění celkovou povahu veřejné zakázky.
+
+Průběžný závěr:
+Pokud ANO + výhrada je dostatečně určitá + změna nemění celkovou povahu, zobraz pracovní závěr:
+„Změna může být posouzena jako přípustná vyhrazená změna dle § 222 odst. 2 ZZVZ.“
+Jinak pokračuj dál.
+
+-----------------------------------
+4. TEST 2 – PODSTATNÁ ZMĚNA DLE § 222 ODST. 3
+-----------------------------------
+
+Polož uživateli samostatně tři otázky:
+1. Mohla by změna umožnit účast jiných dodavatelů nebo ovlivnit výběr dodavatele?
+2. Mění změna ekonomickou rovnováhu závazku ve prospěch vybraného dodavatele?
+3. Vede změna k významnému rozšíření rozsahu plnění veřejné zakázky?
+
+U každé otázky:
+- ANO / NE
+- při ANO zobraz povinné textové pole „Stručné odůvodnění“
+
+Pokud je alespoň jedna odpověď ANO:
+- zobraz mezizávěr, že existuje indicie podstatné změny dle § 222 odst. 3 ZZVZ,
+- ale současně pokračuj v testování výjimek podle odst. 2, 4, 5, 6, 7 a 10.
+
+Pokud jsou všechny odpovědi NE:
+- zobraz mezizávěr, že změna se jeví jako nepodstatná z hlediska § 222 odst. 3.
+
+-----------------------------------
+5. TEST 3 – FINANČNÍ TEST DLE § 222 ODST. 4
+-----------------------------------
+
+Zeptej se:
+„Jaká je finanční hodnota nastalé situace (změny závazku) v Kč bez DPH? Pokud je změn více, uveďte jejich součet.“
+
+Automaticky spočítej:
+- procentuální výši změny vůči původní hodnotě VZ,
+- zda je změna pod nadlimitním finančním prahem,
+- zda je změna pod 10 % původní hodnoty (dodávky/služby),
+- nebo pod 15 % původní hodnoty (stavební práce, které nejsou koncesí).
+
+Zobraz přehledný blok:
+- Hodnota změny
+- Procento změny
+- Nadlimitní práh
+- Splněna podmínka absolutní hodnoty? ANO/NE
+- Splněna podmínka procentní hodnoty? ANO/NE
+- Dotaz: „Mění změna celkovou povahu veřejné zakázky?“ ANO/NE/NEVÍM
+
+Právní logika:
+Výjimka dle § 222 odst. 4 je splněna jen tehdy, když:
+- změna nemění celkovou povahu veřejné zakázky,
+- hodnota je nižší než nadlimitní limit,
+- a zároveň hodnota nepřekračuje 10 % nebo 15 % dle druhu VZ.
+
+Pokud jsou podmínky splněny:
+zobraz závěr:
+„Změna může spadat pod § 222 odst. 4 ZZVZ a nepovažuje se za podstatnou změnu.“
+
+-----------------------------------
+6. TEST 4 – DODATEČNÁ PLNĚNÍ DLE § 222 ODST. 5
+-----------------------------------
+
+Zeptej se:
+1. Jde o dodatečné stavební práce, služby nebo dodávky od původního dodavatele, které nebyly zahrnuty v původním závazku?
+2. Jsou nezbytné?
+3. Není změna dodavatele možná z ekonomických nebo technických důvodů?
+4. Způsobila by změna dodavatele značné obtíže nebo výrazné zvýšení nákladů?
+
+Po každém ANO/NE vyhodnocuj stav.
+
+Pokud jsou podmínky splněny:
+- zobraz, že je možná aplikace § 222 odst. 5 ZZVZ,
+- upozorni na povinnost odeslat oznámení o změně závazku do 30 dnů dle § 222 odst. 8 ZZVZ.
+
+-----------------------------------
+7. TEST 5 – NEPŘEDVÍDATELNÉ OKOLNOSTI DLE § 222 ODST. 6
+-----------------------------------
+
+Zeptej se:
+1. Vznikla potřeba změny v důsledku okolností, které zadavatel jednající s náležitou péčí nemohl předvídat?
+2. Nemění změna celkovou povahu veřejné zakázky?
+
+Dále započti do společného limitu dle § 222 odst. 9:
+- cenový nárůst z odst. 5,
+- cenový nárůst z odst. 6,
+po odečtení nerealizovaných plnění, pokud uživatel zadá i tyto údaje.
+
+Pokud součet přesáhne 30 % původní hodnoty závazku:
+- zobraz varování, že podmínka § 222 odst. 9 není splněna.
+
+Pokud jsou podmínky splněny:
+- zobraz, že změna může být přípustná dle § 222 odst. 6 ZZVZ,
+- upozorni na povinnost uveřejnění dle odst. 8.
+
+-----------------------------------
+8. TEST 6 – ZÁMĚNA POLOŽEK DLE § 222 ODST. 7
+-----------------------------------
+
+Tuto sekci zobraz jen při druhu VZ „Stavební práce“.
+
+Zeptej se:
+1. Jedná se o záměnu jedné nebo více položek soupisu stavebních prací?
+Pokud ANO, zobraz čtyři podmínky:
+a) nové položky jsou srovnatelným druhem materiálu nebo prací,
+b) cena je stejná nebo nižší,
+c) kvalita je stejná nebo vyšší,
+d) bude vyhotoven přehled a podrobné odůvodnění záměny.
+
+Vyhodnocení:
+- pokud jsou všechny podmínky ANO, zobraz závěr, že záměna může spadat pod § 222 odst. 7 ZZVZ,
+- současně vysvětli, že je to zvláštní test vůči podstatnosti dle odst. 3.
+
+-----------------------------------
+9. TEST 7 – ZMĚNA DODAVATELE DLE § 222 ODST. 10
+-----------------------------------
+
+Zeptej se:
+„Dochází k nahrazení dodavatele jiným dodavatelem?“
+Pokud ANO, zobraz důvod:
+- vyhrazená změna dle § 100 odst. 2,
+- právní nástupnictví při přeměně,
+- smrt dodavatele,
+- převod závodu nebo části závodu,
+- jiný důvod.
+
+Pokud jde o právní nástupnictví / smrt / převod:
+- zeptej se, zda nový dodavatel splňuje původní kvalifikační kritéria.
+
+Vyhodnocení:
+- pokud nejde o zákonem připuštěný důvod, označ změnu dodavatele jako vysoce rizikovou a zpravidla podstatnou,
+- pokud jde o zákonný důvod a kvalifikace je splněna, ukaž, že změna může být přípustná dle § 222 odst. 10.
+
+-----------------------------------
+10. TEXTOVÉ POLE PRO KOMPLEXNÍ POPIS
+-----------------------------------
+
+Na konci formuláře zobraz velké textarea:
+„Popište celou situaci vlastními slovy. Uveďte všechny podstatné skutkové a právní okolnosti, dosavadní kroky, interní úvahy a argumenty.“
+
+Maximálně 5000 znaků.
+Zobraz počítadlo znaků.
+
+-----------------------------------
+11. VÝSTUPNÍ STANOVISKO
+-----------------------------------
+
+Po kliknutí na tlačítko „Získat stanovisko“ vygeneruj strukturované právní stanovisko s těmito částmi:
+
+A. Shrnutí vstupních údajů
+- tabulka všech relevantních odpovědí a dopočtů
+
+B. Právní posouzení
+- samostatně vyhodnoť § 222 odst. 2, 3, 4, 5, 6, 7, 8, 9 a 10, pokud jsou relevantní
+
+C. Celkový závěr
+- podstatná / nepodstatná změna
+- přípustná / nepřípustná bez nového zadávacího řízení
+- pravděpodobně přípustná / sporná / vysoce riziková
+- doporučení, zda uzavřít dodatek
+- doporučení, zda uveřejnit oznámení o změně závazku
+
+D. Hlavní rizika
+- procesní rizika
+- právní rizika
+- rizika ve vztahu k dotaci
+- rizika nedostatečné dokumentace
+- rizika nedostatečného odůvodnění
+
+E. Doporučené další kroky
+- co si interně ověřit
+- co doplnit do spisu
+- zda připravit dodatek
+- zda připravit oznámení dle § 212
+- zda zvážit nové zadávací řízení
+
+F. Upozornění
+Na konci vždy uveď:
+„Tento výstup má informativní charakter, představuje orientační právní posouzení a nenahrazuje individuální právní poradenství založené na úplné znalosti skutkového stavu a dokumentace.“
+
+-----------------------------------
+12. UX A TECHNICKÉ DETAILY
+-----------------------------------
+
+Aplikace musí mít:
+- progres bar nebo krokovník,
+- barevné právní indikátory:
+  - zelená = podmínka zřejmě splněna,
+  - oranžová = nejasné / nutné doplnit,
+  - červená = podmínka spíše nesplněna,
+- živé mezizávěry po každé sekci,
+- validaci formuláře,
+- tlačítko „Získat stanovisko“,
+- tlačítko „Kopírovat výstup“,
+- tlačítko „Tisk / Uložit jako PDF“,
+- tlačítko „Reset formuláře“.
+
+Použij přehledné karty, ikonky, jemné stíny a profesionální vzhled.
+Výsledný HTML soubor napiš celý a rovnou funkční.
+Komentáře v kódu piš jen stručně a smysluplně.

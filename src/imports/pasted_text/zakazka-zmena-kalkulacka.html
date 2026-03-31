@@ -1,0 +1,232 @@
+Vytvoř elegantní, profesionální interaktivní právní kalkulačku pro posouzení změny závazku ze smlouvy na veřejnou zakázku dle § 222 zákona č. 134/2016 Sb., o zadávání veřejných zakázek (ZZVZ). Kalkulačka bude tvořena jednou HTML stránkou se zabudovaným CSS a JavaScriptem (vanilla JS, žádné externí závislosti kromě případného Google Fonts). Design bude minimalistický, profesionální, v neutrálních barvách (bílá, šedá, tmavě modrá/navy jako akcent), s čistou typografií. Každá sekce bude vizuálně oddělena kartou (card layout). Pole se budou dynamicky zobrazovat/skrývat dle předchozích odpovědí uživatele.
+
+---
+
+### SEKCE 1 – IDENTIFIKACE ZADAVATELE
+
+**Pole:** Typ zadavatele (select/roletka)
+Možnosti:
+1. Veřejný zadavatel – Česká republika (§ 4 odst. 1 písm. a) ZZVZ) — poznámka: organizační složky státu se považují za provozní jednotky s funkční samostatností při zadávání VZ dle § 17 odst. 2 ZZVZ
+2. Veřejný zadavatel – Česká národní banka (§ 4 odst. 1 písm. b) ZZVZ)
+3. Veřejný zadavatel – státní příspěvková organizace (§ 4 odst. 1 písm. c) ZZVZ)
+4. Veřejný zadavatel – územní samosprávný celek nebo jeho příspěvková organizace (§ 4 odst. 1 písm. d) ZZVZ)
+5. Veřejný zadavatel – jiná právnická osoba [§ 4 odst. 1 písm. e) ZZVZ] — tj. právnická osoba (i) založená nebo zřízená za účelem uspokojování potřeb veřejného zájmu, které nemají průmyslovou nebo obchodní povahu, a (ii) jiný veřejný zadavatel ji převážně financuje, může v ní uplatňovat rozhodující vliv nebo jmenuje/volí více než polovinu členů jejího statutárního či kontrolního orgánu
+6. Dotovaný zadavatel (§ 4 odst. 2 ZZVZ) — osoba, která k úhradě nadlimitní nebo podlimitní VZ použije více než 200 000 000 Kč nebo více než 50 % peněžních prostředků z (a) rozpočtu veřejného zadavatele, nebo (b) rozpočtu EU nebo veřejného rozpočtu cizího státu
+7. Sektorový zadavatel (§ 4 odst. 3 ZZVZ) — při zadávání sektorových VZ dle § 151 ZZVZ, včetně sektorových koncesí dle § 176 odst. 3 ZZVZ
+8. Dobrovolný zadavatel (§ 4 odst. 4 ZZVZ) — zadavatel dle § 4 odst. 1–3, který zahájil zadávací řízení, i když k tomu nebyl povinen
+9. Jiná osoba (§ 4 odst. 5 ZZVZ) — jiná osoba, která zahájila zadávací řízení, ačkoliv k tomu nebyla povinna
+
+---
+
+### SEKCE 2 – PARAMETRY VEŘEJNÉ ZAKÁZKY
+
+**Pole 1:** Režim veřejné zakázky (select)
+Možnosti:
+- Nadlimitní režim
+- Podlimitní režim
+- Veřejná zakázka malého rozsahu
+- Koncese malého rozsahu
+- Výjimka dle § 29 ZZVZ
+- Výjimka dle § 30 ZZVZ
+
+**Pole 2:** Druh veřejné zakázky (select)
+- Dodávky
+- Služby
+- Stavební práce
+
+**Pole 3:** Předpokládaná hodnota veřejné zakázky v Kč bez DPH (číselné pole, formátování s oddělovačem tisíců)
+
+**Pole 4 – AUTOMATICKY VYPOČTENÉ/DOPLNĚNÉ:** Nepřekročitelný limit celkové hodnoty závazku (dle § 222 odst. 1 ZZVZ)
+Logika výpočtu:
+- Pokud je zvolen „Podlimitní režim": zobraz příslušný limit dle § 25 ZZVZ (= nadlimitní práh platný pro daný typ zadavatele a druh VZ — viz níže)
+- Pokud je zvolena „Veřejná zakázka malého rozsahu": zobraz limit dle § 27 ZZVZ: dodávky/služby = 3 000 000 Kč; stavební práce = 9 000 000 Kč [POZOR: od 3. dubna 2025 platí navýšené limity dle novely zákonem č. 69/2025 Sb.; původní limity byly 2 000 000 Kč / 6 000 000 Kč]
+- Pokud je zvolena „Koncese malého rozsahu": zobraz limit dle § 178 ZZVZ = 6 000 000 Kč
+- V ostatních případech: pole se nezobrazí nebo zobrazí text „Limit stanoven individuálně dle příslušné výjimky / není relevantní"
+
+Přehled nadlimitních prahů pro podlimitní režim (od 1. 1. 2026 dle NV č. 405/2023 Sb. ve znění nových evropských nařízení 2025/2150, 2025/2151, 2025/2152):
+- ČR / ČNB / státní příspěvkové organizace (§ 4 odst. 1 písm. a)–c)): dodávky a služby = 3 491 000 Kč; stavební práce = 134 764 000 Kč
+- Územní samosprávné celky, jejich příspěvkové organizace, dotovaní zadavatelé, jiné právnické osoby dle § 4 odst. 1 písm. d)–e), odst. 2, 5 ZZVZ: dodávky a služby = 5 386 000 Kč; stavební práce = 134 764 000 Kč
+- Sektorový zadavatel (§ 4 odst. 3 ZZVZ): dodávky a služby = 10 773 000 Kč; stavební práce = 134 764 000 Kč
+Při výpočtu použij práh odpovídající vybranému typu zadavatele a druhu VZ.
+
+---
+
+### SEKCE 3 – VYHRAZENÁ ZMĚNA DLE § 100 ZZVZ
+
+**Pole:** Je nastalá situace řešitelná prostřednictvím vyhrazené změny dle § 100 odst. 1 ZZVZ, která byla uvedena v zadávací dokumentaci či smlouvě na předmětnou veřejnou zakázku? (radio: ANO / NE)
+
+Pod polem zobraz collapsible info-box (ikona „ⓘ") s textem:
+„§ 100 odst. 1 ZZVZ: Zadavatel si může v zadávací dokumentaci vyhradit změnu závazku ze smlouvy na veřejnou zakázku nebo rámcové dohody, pokud jsou podmínky pro tuto změnu a její obsah jednoznačně vymezeny a změna nemění celkovou povahu veřejné zakázky. Taková změna se může týkat rozsahu dodávek, služeb nebo stavebních prací, ceny nebo jiných obchodních nebo technických podmínek. Dle judikatury ÚOHS (např. S0485/2017 ze dne 16. 1. 2020) musí být výhrada popsána tak přesně, aby k její aplikaci nebylo potřeba dalšího jednání mezi zadavatelem a dodavatelem."
+
+Pokud uživatel zvolí ANO → zobraz pole: „Stručně popište, jak je vyhrazená změna v zadávací dokumentaci/smlouvě formulována:" (textarea, max. 1000 znaků).
+
+---
+
+### SEKCE 4 – PODSTATNOST ZMĚNY DLE § 222 ODST. 3 ZZVZ
+
+**Pole:** Domníváte se, že nastalá situace způsobí či může způsobit takovou změnu smluvních podmínek, která by:
+a) umožnila účast jiných dodavatelů nebo by mohla ovlivnit výběr dodavatele v původním zadávacím řízení, pokud by zadávací podmínky původního zadávacího řízení odpovídaly této změně,
+b) měnila ekonomickou rovnováhu závazku ze smlouvy ve prospěch vybraného dodavatele, nebo
+c) vedla k významnému rozšíření rozsahu plnění veřejné zakázky.
+(radio: ANO / NE)
+
+Pokud ANO → zobraz pole: „V kontextu předchozí odpovědi vlastními slovy popište, jak se podle Vašeho názoru mohou v praxi projevit body dle písm. a) až c):" (textarea, max. 2000 znaků, s počítadlem znaků)
+
+---
+
+### SEKCE 5 – FINANČNÍ HODNOTA ZMĚNY A VÝPOČTY DLE § 222 ODST. 4 ZZVZ
+
+**Pole 1:** Finanční hodnota nastalé situace (změny závazku) v Kč bez DPH (číselné pole)
+Podnásledek: „Pokud bude provedeno více změn, je rozhodný součet hodnot všech těchto změn (§ 222 odst. 4 věta poslední ZZVZ)."
+
+**Pole 2 – AUTOMATICKY VYPOČTENÉ:** Procentuální výše změny
+= (hodnota změny / předpokládaná hodnota VZ) × 100
+Zobraz výsledek v procentech (na 2 desetinná místa), zvýrazni barevně: zelená pokud < 10 %, oranžová pokud 10–15 %, červená pokud > 15 %.
+
+**Pole 3 – AUTOMATICKY VYPOČTENÉ:** Posouzení dle § 222 odst. 4 (de minimis výjimka)
+Zobraz strukturovaný výsledek:
+- Limit pro nadlimitní VZ (aktuální prahová hodnota dle typu zadavatele a druhu VZ): [vypočtená hodnota] Kč
+- Je hodnota změny nižší než tento nadlimitní práh? [ANO/NE]
+- Procentuální limit: 10 % (dodávky/služby) nebo 15 % (stavební práce mimo koncese)
+- Splňuje změna procentuální podmínku? [ANO/NE]
+- Nemění změna celkovou povahu veřejné zakázky? (radio: ANO / NE / NEVÍM)
+- Závěr: „Podmínky de minimis výjimky dle § 222 odst. 4 jsou [SPLNĚNY / NESPLNĚNY / NUTNO POSOUDIT]"
+
+---
+
+### SEKCE 6 – DODATEČNÉ STAVEBNÍ PRÁCE/SLUŽBY/DODÁVKY DLE § 222 ODST. 5 ZZVZ
+
+Zobraz tuto sekci vždy (§ 222 odst. 5 se vztahuje na všechny druhy VZ).
+
+**Pole 1:** Jedná se o dodatečné stavební práce, služby nebo dodávky od dodavatele původní VZ, které nebyly zahrnuty v původním závazku? (radio: ANO / NE)
+
+Pokud ANO, zobraz:
+**Pole 2:** Jsou tyto práce/služby/dodávky nezbytné? (radio: ANO / NE)
+**Pole 3:** Je změna dodavatele nemožná z ekonomických nebo technických důvodů (zejména požadavky na slučitelnost nebo interoperabilitu se stávajícím zařízením/službami/instalacemi pořízenými v původním ZŘ)? (radio: ANO / NE)
+Pod polem info-box: „§ 222 odst. 5 písm. a) ZZVZ: technické důvody zahrnují zejména požadavky na slučitelnost nebo interoperabilitu se stávajícím zařízením, službami nebo instalacemi pořízenými zadavatelem v původním zadávacím řízení."
+**Pole 4:** Způsobila by změna dodavatele zadavateli značné obtíže nebo výrazné zvýšení nákladů? (radio: ANO / NE)
+**Pole 5 – AUTOMATICKY:** Cenový nárůst dle § 222 odst. 9 ZZVZ (30% limit)
+= zobraz výpočet: (součet cenových nárůstů dle odst. 5 a 6) / (původní hodnota závazku) × 100
+Podmínka: nesmí přesáhnout 30 %.
+**Upozornění:** „Dle § 222 odst. 8 ZZVZ je zadavatel povinen do 30 dnů od změny závazku odeslat oznámení o změně závazku k uveřejnění dle § 212 ZZVZ."
+
+---
+
+### SEKCE 7 – NEPŘEDVÍDATELNÉ OKOLNOSTI DLE § 222 ODST. 6 ZZVZ
+
+**Pole 1:** Vznikla potřeba změny v důsledku okolností, které zadavatel jednající s náležitou péčí nemohl předvídat? (radio: ANO / NE / ČÁSTEČNĚ)
+Pod polem info-box: „§ 222 odst. 6 ZZVZ: výjimka se vztahuje na situace, kdy objektivní okolnosti (nikoliv nedbalost zadavatele) vedly k potřebě změny. Změna přitom nesmí měnit celkovou povahu veřejné zakázky a cenový nárůst (kumulativně s odst. 5) nesmí přesáhnout 30 % původní hodnoty závazku."
+**Pole 2:** Nemění tato změna celkovou povahu veřejné zakázky? (radio: ANO / NE / NEVÍM)
+**Upozornění:** „Dle § 222 odst. 8 ZZVZ je zadavatel povinen do 30 dnů od změny závazku odeslat oznámení o změně závazku k uveřejnění dle § 212 ZZVZ."
+
+---
+
+### SEKCE 8 – ZÁMĚNA POLOŽEK SOUPISU STAVEBNÍCH PRACÍ DLE § 222 ODST. 7 ZZVZ
+
+Zobraz pouze pokud je vybrán druh VZ „Stavební práce".
+
+**Pole 1:** Jedná se o záměnu jedné nebo více položek soupisu stavebních prací? (radio: ANO / NE)
+Pokud ANO, zobraz checklist (checkbox ANO/NE pro každou podmínku):
+- a) Nové položky představují srovnatelný druh materiálu nebo prací ve vztahu k nahrazovaným položkám
+- b) Cena materiálu nebo prací podle nových položek je stejná nebo nižší
+- c) Materiál nebo práce podle nových položek jsou kvalitativně stejné nebo vyšší
+- d) Zadavatel vyhotoví o každé záměně přehled obsahující nové položky s vymezením nahrazovaných položek a podrobným odůvodněním srovnatelnosti a stejné/vyšší kvality
+Průběžně vyhodnocuj: pokud jsou všechny podmínky splněny → „Záměna položek splňuje podmínky § 222 odst. 7 ZZVZ a nepředstavuje podstatnou změnu závazku."
+
+---
+
+### SEKCE 9 – ZMĚNA DODAVATELE DLE § 222 ODST. 10 ZZVZ
+
+**Pole 1:** Dochází k nahrazení dodavatele jiným dodavatelem? (radio: ANO / NE)
+Pokud ANO → zobraz:
+**Pole 2:** Na základě čeho ke změně dochází? (select)
+- Uplatnění vyhrazené změny dle § 100 odst. 2 ZZVZ (změna dodavatele vyhrazená v ZD)
+- Právní nástupnictví v souvislosti s přeměnou dodavatele
+- Smrt dodavatele (fyzická osoba)
+- Převod závodu nebo části závodu dodavatele
+- Jiný důvod
+**Pole 3 (zobrazí se při volbách b–d):** Splňuje nový dodavatel kritéria kvalifikace stanovená v ZD původního ZŘ? (radio: ANO / NE / NEOVĚŘENO)
+Upozornění: „§ 222 odst. 10 písm. b) ZZVZ: přípustnost změny dodavatele z důvodu právního nástupnictví je podmíněna splněním kvalifikace novým dodavatelem."
+
+---
+
+### SEKCE 10 – SLOVNÍ POPIS SITUACE
+
+**Pole:** Slovní popis celé situace (textarea, min. 1 řádek, max. 5000 znaků, s počítadlem znaků)
+Label: „Popište celou situaci podrobně. Uveďte veškeré relevantní informace, okolnosti, dosavadní kroky a Vaše argumenty. Čím podrobnější popis, tím přesnější bude výsledné stanovisko."
+
+---
+
+### TLAČÍTKO – ZÍSKAT STANOVISKO
+
+Zobrazit velké, výrazné tlačítko „Získat stanovisko" (navy blue, bílý text, zaoblené rohy).
+Po kliknutí systém:
+1. Zkontroluje, zda jsou vyplněna povinná pole. Pokud ne → zvýrazní chybějící pole červeně a zobrazí chybovou hlášku.
+2. Zobrazí loading animaci (spinner).
+3. Vygeneruje komplexní právní stanovisko (viz níže – struktura výstupu).
+
+---
+
+### STRUKTURA VÝSTUPNÍHO STANOVISKA
+
+Výstupní stanovisko se zobrazí v oddělené sekci pod kalkulačkou (nebo ve vyskakovacím panelu). Bude strukturováno takto:
+
+#### A. SHRNUTÍ ZADANÝCH PARAMETRŮ
+Přehledná tabulka se zadanými hodnotami.
+
+#### B. POSOUZENÍ PODSTATNOSTI ZMĚNY DLE § 222 ODST. 3 ZZVZ
+Na základě odpovědí uživatele vyhodnoť, zda změna naplňuje znaky podstatné změny dle § 222 odst. 3 písm. a), b) nebo c). Každé písmeno posuzuj zvlášť.
+
+#### C. APLIKACE VÝJIMEK Z PODSTATNÉ ZMĚNY
+Postupuj v tomto pořadí a pro každou výjimku uveď závěr (SPLNĚNA / NESPLNĚNA / NELZE POSOUDIT):
+1. Vyhrazená změna dle § 222 odst. 2 ve spojení s § 100 odst. 1 ZZVZ
+2. De minimis výjimka dle § 222 odst. 4 ZZVZ (finanční a procentuální limity)
+3. Dodatečné práce/služby/dodávky dle § 222 odst. 5 ZZVZ
+4. Nepředvídatelné okolnosti dle § 222 odst. 6 ZZVZ
+5. Záměna položek soupisu stavebních prací dle § 222 odst. 7 ZZVZ (jen u stavebních prací)
+6. Změna dodavatele dle § 222 odst. 10 ZZVZ (jen pokud bylo indikováno)
+
+#### D. CELKOVÝ ZÁVĚR
+Jasně uveď:
+- Zda se jedná o podstatnou nebo nepodstatnou změnu závazku
+- Zda je změna za daných okolností přípustná bez nového zadávacího řízení (a na základě které výjimky)
+- Zda je nutné uzavřít dodatek ke smlouvě
+- Zda vzniká povinnost uveřejnit oznámení o změně závazku dle § 222 odst. 8 ZZVZ (lhůta 30 dní)
+- Zda je doporučeno nové zadávací řízení
+
+#### E. IDENTIFIKOVANÁ RIZIKA
+Bullet-point seznam právních a procesních rizik relevantních pro daný případ (včetně odkazu na § 263 ZZVZ – přestupky, potenciální spáchání přestupku dle § 268 ZZVZ, riziko vrácení dotace apod.).
+
+#### F. DOPORUČENÍ A DALŠÍ KROKY
+Konkrétní doporučené kroky v logickém pořadí.
+
+#### G. CITOVANÉ PRÁVNÍ PŘEDPISY A PODKLADY
+Automaticky doplní seznam relevantních ustanovení ZZVZ použitých při posouzení.
+
+---
+
+### TECHNICKÉ POŽADAVKY
+
+- Celá aplikace v jednom souboru HTML (embedded CSS + JS)
+- Responsivní design (mobile-first)
+- Čísla formátovat s oddělovačem tisíců (např. 3 491 000 Kč)
+- Pole se skrývají/zobrazují dle kontextu (conditional logic)
+- Výpočty probíhají v reálném čase (live preview)
+- Tlačítko „Kopírovat stanovisko" (zkopíruje text do schránky)
+- Tlačítko „Tisk / Uložit jako PDF" (window.print())
+- Tlačítko „Začít znovu" (reset formuláře)
+- Jazyk: česky
+- Žádné externí API, vše offline
+
+---
+
+### DŮLEŽITÉ PRÁVNÍ POZNÁMKY PRO AI PŘI GENEROVÁNÍ STANOVISKA
+
+Při sestavování stanoviska AI musí:
+1. Respektovat kumulativnost podmínek (§ 222 odst. 4 vyžaduje splnění OBOU podmínek – absolutní i relativní limit)
+2. U § 222 odst. 9 sčítat cenové nárůsty dle odst. 5 A odst. 6 dohromady (30% limit je společný)
+3. U záměny položek dle § 222 odst. 7 upozornit, že výjimka se vztahuje pouze na § 222 odst. 3 (tj. odst. 7 nijak neřeší limity dle odst. 4)
+4. Vždy upozornit, že stanovisko má informativní charakter a nenahrazuje právní poradenství
+5. U podstatné změny vždy odkázat na povinnost provést zadávací řízení dle § 222 odst. 1 ZZVZ
+6. U dotovaných zadavatelů upozornit na případnou povinnost dodržovat podmínky poskytovatele dotace
+7. Aktuální nadlimitní prahy (od 1. 1. 2026): stát/ČNB/státní PO: dodávky+služby 3 491 000 Kč; územní samosprávné celky a ostatní: 5 386 000 Kč; sektoroví: 10 773 000 Kč; stavební práce (všichni): 134 764 000 Kč
